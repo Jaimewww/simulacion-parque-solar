@@ -46,6 +46,8 @@ Mezclar ambas es el error más caro de este proyecto: un valor de prueba en un e
 
 Los valores de la tabla de verificación son sintéticos y sirven solo para comprobar la implementación. No son parámetros de la planta ni una recomendación de dimensionamiento.
 
+Los casos adicionales del issue 02 también son **verificación sintética**: sus entradas y procedencia matemática están en [`tests/fixtures/deterministic_cases.json`](../tests/fixtures/deterministic_cases.json) y en la [verificación determinística](../docs/verificacion-deterministica.md). Incluyen truncamiento asimétrico, colas de la Normal y límites numéricos. No agregan campos al esquema de configuración ni valores experimentales; los acuerdos estadísticos con Ivett siguen pendientes.
+
 ## Procedencia de parámetros
 
 Cada valor experimental necesita, como mínimo, cuatro datos:

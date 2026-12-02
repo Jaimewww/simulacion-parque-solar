@@ -145,7 +145,11 @@ El modelo determinístico usa `Gₜ = Gdet` y `Dₜ = Ddet` todos los días, con
 Edet(K) = máx[T · (Ddet − Gdet) − ηd · B₀, 0]
 ```
 
-Con la configuración sintética de medias del issue 01 (`αd = 4`, `βd = 2`, `pd = 0,25`; `αn = 2`, `βn = 4`, `pn = 0,50`; `Gₘₐₓ = 180 kWh`; `μ = 100 kWh`, `σ = 10 kWh`, truncada en `[80, 120] kWh`) se obtiene `wd = 2/3`, `wn = 1/3`, `Ī = 5/9`, `Gdet = 100 kWh` y `Ddet = 100 kWh`. Como hay equilibrio entre generación y demanda, el estado de la batería permanece constante y `ENS = 0` durante toda la corrida, con `A = 0`.
+Con la configuración sintética de medias del issue 02 (`αd = 4`, `βd = 2`, `pd = 0,25`; `αn = 2`, `βn = 4`, `pn = 0,50`; `Gₘₐₓ = 180 kWh`; `μ = 100 kWh`, `σ = 10 kWh`, truncada en `[80, 120] kWh`) se obtiene `wd = 2/3`, `wn = 1/3`, `Ī = 5/9`, `Gdet = 100 kWh` y `Ddet = 100 kWh`. Como hay equilibrio entre generación y demanda, el estado de la batería permanece constante y `ENS = 0` durante toda la corrida, con `A = 0`.
+
+La implementación en `solar_sim.deterministico` evalúa estas expresiones con la biblioteca estándar, reutiliza `solar_sim.balance.balance_trajectory` y reinicia `B₀ = s₀K` en cada llamada. Las unidades, validaciones, ejemplo reproducible, evidencia TDD y acuerdos pendientes del issue 02 se detallan en [`verificacion-deterministica.md`](verificacion-deterministica.md). No consume números pseudoaleatorios ni presupuesto del LCG.
+
+Para el caso de borde `Dₘᵢₙ = 0`, hacer `Dₘₐₓ → ∞` conserva el truncamiento inferior: la media límite es `μ + σ·φ(−μ/σ)/(1−Φ(−μ/σ))`, no necesariamente `μ`. Se aproxima a `μ` cuando la cola bajo cero es despreciable, como en la prueba con `μ/σ = 10`. Con `μ = 0` y `σ = 1 kWh`, el límite es `√(2/π) kWh`. Esta precisión no cambia la ecuación de la Normal truncada ni fija una tolerancia experimental.
 
 La diferencia entre ambos modelos es lo que mide el aporte del estudio: la variabilidad climática y las rachas de baja generación no pueden reproducirse con valores promedio constantes.
 

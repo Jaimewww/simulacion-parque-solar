@@ -1,0 +1,143 @@
+# Verificación de la referencia determinística — Issue 02
+
+Implementación de las ecuaciones (13)–(16) de `docs/informe-referencia.md` y de la [especificación del issue 02](issues/primera-ronda/02-referencia-deterministica.md). Todos los valores son sintéticos y sirven para verificar aritmética y comportamiento, no para dimensionar una planta ni presentar resultados experimentales.
+
+## Alcance y dependencia
+
+El módulo `src/solar_sim/deterministico.py` calcula las medias teóricas y una trayectoria de generación y demanda constantes. Reutiliza `solar_sim.balance.balance_trajectory` y devuelve su mismo `TrajectoryBalance`. No duplica ecuaciones de batería, no consume números pseudoaleatorios ni tramos del LCG, y no agrega dependencias de ejecución.
+
+La rama `feat/2-referencia-deterministica` parte del commit aprobado del PR #6, `ca4fad6a1a3e06618869af08a9d0ea1cd44d972c`, porque ese PR y el issue 01 seguían abiertos al consultar GitHub. No se debe abrir el PR del issue 02 contra `main` hasta integrar la dependencia, actualizar esta rama y volver a verificar el diff y la suite. La implementación funcional puede revisarse en la rama, pero el issue 02 no se considera cerrado.
+
+## Fórmulas e interfaces
+
+| Función | Entradas y restricciones | Retorno y fundamento |
+| --- | --- | --- |
+| `stationary_weights(pd, pn)` | Probabilidades finitas adimensionales en `(0,1]` | `(wd, wn)`, adimensionales; duraciones medias `1/p`, equivalentes a `wd=pn/(pd+pn)`, `wn=pd/(pd+pn)` |
+| `beta_mean(alpha, beta)` | Formas finitas adimensionales `>1`, según el modelo | Esperanza adimensional `alpha/(alpha+beta)`; se escala el cociente para evitar desbordamiento |
+| `mean_irradiance(...)` | Formas y probabilidades por régimen; media nublada estrictamente menor que despejada | `Ī=wd·E[Id]+wn·E[In]`, adimensional |
+| `deterministic_generation(Gmax, irradiance)` | `Gmax>=0` finito en kWh; irradiancia adimensional en `[0,1]` | `Gdet=Gmax·Ī`, energía diaria en kWh |
+| `standard_normal_pdf(z)` | Valor estandarizado adimensional real, incluidos límites `±∞`; excluye NaN | `φ(z)=exp(−z²/2)/√(2π)`, adimensional |
+| `standard_normal_cdf(z)` | Mismo dominio que `φ` | `Φ(z)`, probabilidad en `[0,1]`, mediante `erf`/`erfc` |
+| `truncated_normal_mean(mu, sigma, lower, upper)` | Todas en kWh; `mu` finita, `sigma>0` finita, `lower>=0` finito y `upper>lower`; `+∞` solo como límite superior analítico | `Ddet=mu+sigma·[φ(a)−φ(b)]/[Φ(b)−Φ(a)]`, en kWh, con `a=(lower−mu)/sigma`, `b=(upper−mu)/sigma` |
+| `deterministic_trajectory(Gdet, Ddet, ...)` | Energías finitas no negativas en kWh; horizonte entero positivo en días; `K>=0`, `s0∈[0,1]`, eficiencias en `(0,1]`, tarifas finitas no negativas USD/kWh y tolerancia explícita no negativa kWh | Balance compartido: flujos y ENS en kWh, apagón booleano y costos USD. Reinicia `B0=s0·K` y repite las constantes durante `T` días |
+| `analytical_unserved_energy(Gdet, Ddet, ...)` | Mismas condiciones de horizonte, generación, demanda, capacidad, `s0` y eficiencia de descarga | `Edet=max[T·(Ddet−Gdet)−eta_d·B0,0]`, en kWh; solo para generación y demanda constantes |
+
+Para un déficit constante no hay recarga: la batería solo puede entregar `eta_d·B0` kWh, lo que justifica la expresión de `Edet`. Con equilibrio o excedente constante, no existe ENS y el resultado es cero. La eficiencia de carga no aparece en esta identidad porque no se alternan déficit y excedente.
+
+Los argumentos numéricos nuevos rechazan NaN, infinitos salvo los límites normales documentados y valores booleanos en sus validaciones propias. El balance compartido valida las tarifas y los parámetros físicos que recibe. El horizonte es explícito: 7.300 días en el modelo, con horizontes menores en las verificaciones manuales. La tolerancia de apagón se transmite sin recortar ENS ni costos.
+
+La probabilidad de truncamiento se evalúa con diferencias de `erfc` en colas del mismo signo para evitar restar dos CDF próximas a uno. La diferencia de densidades usa `expm1`. Si el intervalo estandarizado colapsa por redondeo, la probabilidad subdesborda a cero o el resultado no puede representarse finito dentro del intervalo, se informa `ValueError`; no se sustituye silenciosamente por `mu`. La biblioteca estándar no garantiza resolver intervalos arbitrariamente estrechos o colas extremas con una precisión absoluta uniforme.
+
+## Casos y procedencia
+
+Los datos de TC-01–TC-07 se leen de `tests/fixtures/deterministic_cases.json`; las aserciones están en `tests/test_deterministico.py` y usan tolerancia absoluta `1e-9` en cada unidad.
+
+| Caso | Verificación y resultado esperado | Fuente |
+| --- | --- | --- |
+| TC-01 | `wd=2/3`, `wn=1/3` | Issue 02, duraciones `4` y `2` días |
+| TC-02 | `Ī=5/9` | Medias Beta `2/3` y `1/3`, ponderadas por TC-01 |
+| TC-03 | `Gdet=100 kWh` | `Gmax=180 kWh`, TC-02 |
+| TC-04 | `Ddet=100 kWh` | `mu=100`, `sigma=10`, intervalo simétrico `[80,120] kWh` |
+| TC-05 | `q=[20,20,0]`, `B=[25,0,0]`, `ENS=[0,0,20] kWh` | Tabla V: tres días, `Gdet=80`, `Ddet=100`, `K=100`, `s0=0,5`, `eta_c=0,9`, `eta_d=0,8` |
+| TC-06 | Acumulado diario y `Edet(100)=20 kWh` | Ecuación (16), entradas de TC-05 |
+| TC-07 | Durante 7.300 días: `B=50 kWh`, `ENS=0`, `A=False` | Equilibrio obtenido con las medias de TC-01–TC-04 |
+| Truncamiento asimétrico | `mu=100`, `sigma=10`, `[90,120] kWh`: `102,29637179091329 kWh` | Integración independiente de momentos de la densidad, no se copia la implementación de CDF |
+| Cola positiva | `mu=0`, `sigma=1`, `[8,9] kWh`: `8,121188992979796 kWh` | Simpson compuesto independiente con 20.000 paneles |
+| Cola inferior despreciable | `mu=100`, `sigma=10`, `[0,1000] kWh`: diferencia con `mu` menor que `1e-9 kWh` | `lower` está diez desviaciones por debajo de la media |
+| Límite solo inferior | `mu=0`, `sigma=1`, `[0,+∞) kWh`: `√(2/π) kWh` | Identidad de la media de una seminormal |
+
+Para el caso asimétrico se calculó, antes de implementar el módulo:
+
+```text
+100 + 10 * integral(z*exp(-z²/2), z=-1..2)
+           / integral(exp(-z²/2), z=-1..2)
+= 102.29637179091328968615407780009094044184672171513647830531366250 kWh
+```
+
+El valor se obtuvo con `decimal`, precisión de 65 dígitos y 250 términos de la serie integrada de `exp(−z²/2)`. Se contrastó además con Simpson de 20.000 paneles. No se cambiaron los valores numéricos esperados para hacer pasar las pruebas.
+
+El borde `lower=0`, `upper→∞` conserva el truncamiento inferior; no implica en general que la media sea `mu`. El acercamiento a `mu` se prueba con `mu/sigma=10`, y la seminormal comprueba que no se haya generalizado indebidamente esa aproximación.
+
+Otros datos sintéticos de robustez: `p=1`, probabilidades iguales `1e-310` y formas Beta iguales `1e308`; comprueban límites y estabilidad algebraica, no regímenes experimentales. La cuadrícula unitaria de trayectorias usa `K∈{0;0,1;100;1000} kWh`, `s0∈{0;0,5;1}`, `eta_d∈{0,1;0,8;1}`, `Gdet∈{0;80;100;120} kWh`, `Ddet=100 kWh` y `T∈{1;3;365}` días. Todas las combinaciones se comparan con `Edet` y los límites físicos.
+
+## Evidencia TDD y verificación ejecutada
+
+Entorno observado: Python 3.13.14 en `.venv`, paquete instalado en modo editable. No se ejecutaron otras versiones de Python.
+
+1. Antes de crear `deterministico.py`, se escribieron el fixture y 31 métodos de prueba, incluidos TC-01–TC-07. Se verificó que el archivo de pruebas tenía sintaxis válida y que el módulo de implementación no existía.
+2. Se ejecutó `.\.venv\Scripts\python.exe -m unittest discover -s tests -v` desde la raíz. Las 17 pruebas originales pasaron; el nuevo módulo de pruebas no pudo importarse: `ModuleNotFoundError: No module named 'solar_sim.deterministico'`. `unittest` contabilizó 18 entradas, con un error de importación y salida 1. No significa que se hubieran ejecutado los 31 métodos nuevos.
+3. Se conservó esa fase en el commit independiente `dabb5e8`, `test: define deterministic reference acceptance cases`, sin implementación. Su mensaje registra el fallo observado y la asistencia de IA.
+4. Después se implementó el módulo y la suite pasó: **48 pruebas, 0 fallos, 0 errores**, incluidas las 17 originales y las 31 nuevas. La nueva prueba de preservación recorre los fixtures originales antes y después de una ejecución determinística, comprobando también los costos.
+
+Comandos de verificación desde PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m pip check
+git diff --check
+```
+
+`pip check` informó `No broken requirements found.` y `git diff --check` terminó sin errores. Los logs completos de trabajo se conservan localmente en `.venv/issue2-red.txt` y `.venv/issue2-green-first.txt`, ignorados por Git. No se versionan artefactos temporales ni resultados de experimentos.
+
+Se ejecutó además un script local independiente, `.venv/issue2_independent_checks.py`, con biblioteca estándar:
+
+| Comprobación | Casos y resultado observado |
+| --- | --- |
+| Media asimétrica | Coincide con el valor de la serie Decimal redondeado a `float` |
+| Normal truncada por integración | 40 intervalos, comparando Simpson con 16.384 y 32.768 paneles; cambio máximo al refinar aproximadamente `1,46e-11 kWh`; diferencia máxima con la implementación aproximadamente `1,02e-12 kWh` |
+| Proporciones y medias climáticas racionales | 64 casos; error máximo aproximadamente `1,11e-16`, adimensional |
+| ENS contra aritmética racional exacta | 540 trayectorias, incluyendo 7.300 días; error máximo aproximadamente `2,07e-11 kWh` y estados físicos válidos |
+| Inspección del módulo | Todas las funciones tienen docstring; no importa generadores ni fuentes de números aleatorios |
+
+La primera resolución de Simpson (4.096/8.192 paneles) no convergía por debajo de `1e-9 kWh` en el intervalo estandarizado `[8,18]`; se aumentó a 16.384/32.768 antes de usar ese cálculo como referencia. No se relajó la tolerancia ni se cambió el resultado esperado del fixture. Las cifras anteriores describen verificación sintética de la implementación, no calidad de muestreadores ni precisión Monte Carlo.
+
+## Acuerdos pendientes y criterios de aceptación
+
+Se consultaron las descripciones y comentarios de los issues 02 y 04 y los PR #8 y #9. No había comentarios ni revisiones que acreditaran los acuerdos del issue 02. Ivett figura como responsable del issue 04 con la cuenta **`ivecanahi`**. No se solicitó revisión porque aún no corresponde publicar el PR del issue 02.
+
+| Decisión requerida | Situación y siguiente consulta |
+| --- | --- |
+| Misma media teórica que los muestreadores del issue 04 | Las fórmulas oficiales están implementadas; Víctor e Ivett deben confirmar explícitamente parámetros, truncamiento y referencia común |
+| Tolerancia y tamaño de muestra para contrastar medias | Pendientes; `1e-9` es tolerancia de verificación aritmética, no un umbral estadístico ni un tamaño de muestra aprobado |
+| Compartir `φ`, `Φ` y densidad Beta | `standard_normal_pdf/cdf` están disponibles en este módulo. El PR #8 propone `densidad_beta` en `muestreo.py`; debe acordarse la interfaz y dirección de importaciones antes de integrar, sin copiar esa densidad aquí |
+| Ausencia de consumo del LCG | La implementación no consume aleatoriedad y tiene prueba de estado aleatorio; falta la confirmación explícita de Ivett para cerrar el acuerdo |
+
+| Criterio del issue 02 | Estado |
+| --- | --- |
+| TC-01–TC-07 anteriores a implementación y fallo por ausencia | Cumplido; commit rojo separado y ejecución real documentada |
+| Suite en verde | Cumplido; 48/48 |
+| Demanda con fórmula truncada | Cumplido; caso simétrico, asimétrico y colas |
+| `Edet` igual al acumulado con tolerancia `1e-9` | Cumplido en las verificaciones ejecutadas |
+| Reutilización del balance del issue 01 | Cumplido; delegación en `balance_trajectory`, comprobada con espía |
+| Unidades y rangos en docstrings | Cumplido |
+| Acuerdos explícitos con Ivett registrados en el PR | **Pendiente; no se atribuyen acuerdos ni aprobaciones inexistentes** |
+| Prueba de preservación del issue 01 | Cumplido; prueba nueva y 17 originales en verde |
+
+No se publica un PR ni se usa `Closes #2` mientras estén pendientes la dependencia y los acuerdos obligatorios. No se implementan configuración, muestreadores, escenarios, malla ni experimentos de los issues 03–05.
+
+## Ejemplo reproducible
+
+Desde la raíz, con la instalación editable ya disponible:
+
+```python
+import json
+from pathlib import Path
+from solar_sim import deterministico as det
+
+data = json.loads(Path("tests/fixtures/deterministic_cases.json").read_text(encoding="utf-8"))
+irradiance = det.mean_irradiance(**data["climate"])
+generation = det.deterministic_generation(data["max_generation_kwh"], irradiance)
+demand = det.truncated_normal_mean(**data["demand"])
+trajectory = det.deterministic_trajectory(
+    generation, demand,
+    horizon_days=data["equilibrium"]["horizon_days"],
+    outage_tolerance_kwh=data["absolute_test_tolerance"],
+    **data["battery"],
+)
+print(generation, demand, trajectory.total_unserved_kwh, trajectory.outage)
+# 100.0 100.0 0.0 False
+```
+
+## Declaración de asistencia de IA
+
+Por instrucción de Víctor, Codex asistió en la lectura de requisitos, revisión de dependencias y acuerdos registrados, cálculo independiente de valores, escritura de pruebas antes de implementar, programación, documentación y ejecución de verificaciones. Los commits conservan la identidad de Víctor y distinguen las fases roja y verde. Esta declaración no acredita una revisión humana independiente ni acuerdos de Ivett: la coordinación y revisión del equipo siguen pendientes. No se agregan fuentes bibliográficas ni resultados experimentales inventados.

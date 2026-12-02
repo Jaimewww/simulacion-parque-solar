@@ -2,7 +2,7 @@
 
 Simulación Monte Carlo en Python para dimensionar la capacidad de almacenamiento de un parque solar que abastece a una planta industrial. El repositorio documenta casos sintéticos de verificación; no contiene datos reales de la planta, configuración definitiva ni resultados experimentales.
 
-**Estado actual: balance diario verificado.** El paquete ya calcula el balance, la energía no servida (ENS), el indicador de apagón y el costo de una trayectoria. Todavía no hay una ejecución Monte Carlo, configuración final ni resultados experimentales.
+**Estado actual: balance diario y referencia determinística implementados.** El paquete calcula el balance, la energía no servida (ENS), el indicador de apagón, el costo de una trayectoria y las medias teóricas de referencia. La integración y los acuerdos del issue 02 siguen pendientes; ver [su verificación y limitaciones](docs/verificacion-deterministica.md). Todavía no hay una ejecución Monte Carlo, configuración final ni resultados experimentales.
 
 ## Ruta rápida
 
@@ -20,12 +20,14 @@ python -m unittest discover -s tests -v
 
 La suite compara el balance con los valores de las tablas III–V, versionados en `tests/fixtures/balance_cases.json`. Para reutilizarlo, importá `balance_day` o `balance_trajectory` desde `solar_sim.balance`. `balance_trajectory` devuelve los resultados diarios, la ENS total en kWh, el indicador de apagón y los costos en USD. Requiere una tolerancia de apagón explícita en kWh: se aplica a cada día y no modifica la ENS acumulada ni el costo.
 
+La referencia se importa desde `solar_sim.deterministico`: calcula proporciones estacionarias, medias Beta, irradiancia ponderada, generación y demanda Normal truncada. `deterministic_trajectory` reutiliza `balance_trajectory`; `analytical_unserved_energy` contrasta su ENS con la fórmula analítica. El [ejemplo reproducible y la evidencia TDD](docs/verificacion-deterministica.md) usan únicamente datos sintéticos de verificación y biblioteca estándar.
+
 ## Qué incluye el repositorio
 
 | Ruta | Contenido | Estado |
 | --- | --- | --- |
-| `src/solar_sim/` | Paquete Python de la simulación | Balance diario y por trayectoria disponibles |
-| `tests/` | Datos de verificación y pruebas `unittest` | Casos III–V cubiertos |
+| `src/solar_sim/` | Paquete Python de la simulación | Balance y referencia determinística disponibles |
+| `tests/` | Datos de verificación y pruebas `unittest` | Tablas III–V y TC-01–TC-07 determinísticos cubiertos |
 | `config/` | Configuración declarativa y diccionario de datos | Convenciones definidas en [`config/README.md`](config/README.md); sin configuración final |
 | `docs/` | Modelo, roadmap, issues y reporte de referencia | En revisión |
 | `results/` | Artefactos de ejecuciones | Se ignora por Git; nada de resultados versionado |

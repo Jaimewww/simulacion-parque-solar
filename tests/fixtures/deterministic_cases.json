@@ -51,7 +51,7 @@
     "expected_outage": false
   },
   "asymmetric_demand": {
-    "source": "Synthetic verification: integrate x*exp(-z^2/2) / exp(-z^2/2) over z in [-1,2]; independently evaluated by a 65-digit Decimal power series (250 terms) and composite Simpson quadrature (20000 panels)",
+    "source": "Synthetic verification: 100 + 10 * integral(z*exp(-z^2/2), -1, 2) / integral(exp(-z^2/2), -1, 2); independently evaluated by a 65-digit Decimal power series (250 terms) and composite Simpson quadrature (20000 panels)",
     "mean_kwh": 100,
     "stddev_kwh": 10,
     "lower_kwh": 90,
