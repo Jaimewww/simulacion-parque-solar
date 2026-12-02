@@ -8,6 +8,9 @@ version = "0.1.0"
 description = "Daily simulation for solar battery sizing"
 readme = "README.md"
 requires-python = ">=3.10"
+# NumPy aparece como dependencia de ejecucion en el issue 04: se usa como
+# generador de contraste (PCG64 via SeedSequence.spawn) en solar_sim.rng.
+dependencies = ["numpy>=1.24"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
