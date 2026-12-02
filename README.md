@@ -66,4 +66,4 @@ El repo se trabaja con un issue y una rama por tarea. Cada pull request incluye 
 
 ## Siguiente paso
 
-Empezar por el issue 01, balance diario: convertir las Tablas III, IV y V en pruebas que fallen primero y pasen después de implementar `src/solar_sim/balance.py`. Ver [`docs/issues/primera-ronda/01-balance-diario.md`](docs/issues/primera-ronda/01-balance-diario.md).
+Empezá por el [issue #1: balance diario](https://github.com/Jaimewww/simulacion-parque-solar/issues/1). Usá los datos de las Tablas III, IV y V para escribir pruebas que fallen primero y pasen después de implementar `src/solar_sim/balance.py`. La [especificación versionada](docs/issues/primera-ronda/01-balance-diario.md) detalla los resultados esperados.
