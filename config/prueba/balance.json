@@ -1,0 +1,144 @@
+{
+  "tipo": "prueba",
+  "horizonte_dias": 5,
+  "malla_k": [0, 100],
+  "s0": 0.5,
+  "eta_c": 0.9,
+  "eta_d": 0.8,
+  "g_max": 200,
+  "c_k": 100,
+  "c_ens": 200,
+  "regimenes": {
+    "despejado": {
+      "alpha": 4,
+      "beta": 2,
+      "p": 0.25
+    },
+    "nublado": {
+      "alpha": 2,
+      "beta": 4,
+      "p": 0.5
+    }
+  },
+  "mu": 100,
+  "sigma": 10,
+  "d_min": 80,
+  "d_max": 120,
+  "replicas": 1,
+  "procedencia": {
+    "horizonte_dias": {
+      "fuente": "Trayectoria sintética de la Tabla III",
+      "unidad": "días",
+      "justificacion": "Cinco días permiten verificar carga, saturación, descarga y agotamiento.",
+      "estado": "vigente"
+    },
+    "malla_k": {
+      "fuente": "Tabla II del informe de referencia",
+      "unidad": "kWh",
+      "justificacion": "Incluye el caso sin almacenamiento y la capacidad sintética de verificación.",
+      "estado": "vigente"
+    },
+    "s0": {
+      "fuente": "Tabla II del informe de referencia",
+      "unidad": "adimensional",
+      "justificacion": "Supuesto sintético: la batería comienza al 50 % de su capacidad.",
+      "estado": "vigente"
+    },
+    "eta_c": {
+      "fuente": "Tabla II del informe de referencia",
+      "unidad": "adimensional",
+      "justificacion": "Supuesto sintético para verificar la eficiencia aplicada a la carga.",
+      "estado": "vigente"
+    },
+    "eta_d": {
+      "fuente": "Tabla II del informe de referencia",
+      "unidad": "adimensional",
+      "justificacion": "Supuesto sintético para verificar la eficiencia aplicada a la descarga.",
+      "estado": "vigente"
+    },
+    "g_max": {
+      "fuente": "Tabla II del informe de referencia",
+      "unidad": "kWh",
+      "justificacion": "Generación máxima sintética de verificación; no describe una planta real.",
+      "estado": "vigente"
+    },
+    "c_k": {
+      "fuente": "Tabla II del informe de referencia",
+      "unidad": "USD/kWh",
+      "justificacion": "Costo sintético para verificar la inversión sin representar una cotización.",
+      "estado": "vigente"
+    },
+    "c_ens": {
+      "fuente": "Tabla II del informe de referencia",
+      "unidad": "USD/kWh",
+      "justificacion": "Penalización sintética para verificar el costo de energía no servida.",
+      "estado": "vigente"
+    },
+    "regimenes.despejado.alpha": {
+      "fuente": "Configuración sintética de medias del issue 02",
+      "unidad": "adimensional",
+      "justificacion": "Parámetro Beta sintético con media teórica conocida.",
+      "estado": "vigente"
+    },
+    "regimenes.despejado.beta": {
+      "fuente": "Configuración sintética de medias del issue 02",
+      "unidad": "adimensional",
+      "justificacion": "Parámetro Beta sintético con media teórica conocida.",
+      "estado": "vigente"
+    },
+    "regimenes.despejado.p": {
+      "fuente": "Configuración sintética de medias del issue 02",
+      "unidad": "adimensional",
+      "justificacion": "Probabilidad sintética que fija una duración esperada de racha verificable.",
+      "estado": "vigente"
+    },
+    "regimenes.nublado.alpha": {
+      "fuente": "Configuración sintética de medias del issue 02",
+      "unidad": "adimensional",
+      "justificacion": "Parámetro Beta sintético con media teórica conocida.",
+      "estado": "vigente"
+    },
+    "regimenes.nublado.beta": {
+      "fuente": "Configuración sintética de medias del issue 02",
+      "unidad": "adimensional",
+      "justificacion": "Parámetro Beta sintético con media teórica conocida.",
+      "estado": "vigente"
+    },
+    "regimenes.nublado.p": {
+      "fuente": "Configuración sintética de medias del issue 02",
+      "unidad": "adimensional",
+      "justificacion": "Probabilidad sintética que fija una duración esperada de racha verificable.",
+      "estado": "vigente"
+    },
+    "mu": {
+      "fuente": "Configuración sintética de medias del issue 02",
+      "unidad": "kWh",
+      "justificacion": "Media sintética centrada en el intervalo de truncamiento.",
+      "estado": "vigente"
+    },
+    "sigma": {
+      "fuente": "Configuración sintética de medias del issue 02",
+      "unidad": "kWh",
+      "justificacion": "Dispersión sintética para verificar la Normal truncada.",
+      "estado": "vigente"
+    },
+    "d_min": {
+      "fuente": "Configuración sintética de medias del issue 02",
+      "unidad": "kWh",
+      "justificacion": "Límite inferior sintético simétrico respecto de la media.",
+      "estado": "vigente"
+    },
+    "d_max": {
+      "fuente": "Configuración sintética de medias del issue 02",
+      "unidad": "kWh",
+      "justificacion": "Límite superior sintético simétrico respecto de la media.",
+      "estado": "vigente"
+    },
+    "replicas": {
+      "fuente": "Convención de verificación del proyecto",
+      "unidad": "adimensional",
+      "justificacion": "Una réplica basta para cargar y validar esta configuración sintética.",
+      "estado": "vigente"
+    }
+  }
+}
