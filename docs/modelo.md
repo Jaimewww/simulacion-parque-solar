@@ -104,7 +104,7 @@ Eᵣ(K) = Σₜ₌₁ᵀ ENSᵣ,ₜ(K)
 Aᵣ(K) = 1 si Eᵣ(K) > 0;  0 si Eᵣ(K) = 0
 ```
 
-Apagón significa al menos un día con energía no servida en el horizonte de la réplica; no se mide por corte dentro del día. La implementación documenta una tolerancia numérica para no contar falsos déficits por redondeo.
+Apagón significa al menos un día con energía no servida en el horizonte de la réplica; no se mide por corte dentro del día. En `solar_sim.balance`, se cuenta cuando al menos un `ENSₜ` supera estrictamente la tolerancia explícita en kWh. La tolerancia no recorta la ENS ni altera el costo. El valor para el experimento sigue pendiente.
 
 El costo total esperado sobre `n` réplicas y la capacidad óptima:
 

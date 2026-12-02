@@ -2,7 +2,7 @@
 
 Simulación Monte Carlo en Python para dimensionar la capacidad de almacenamiento de un parque solar que abastece a una planta industrial. El repositorio documenta casos sintéticos de verificación; no contiene datos reales de la planta, configuración definitiva ni resultados experimentales.
 
-**Estado actual: documentación y andamiaje.** Todavía no existe una simulación ejecutable, no hay configuración final y no hay resultados. Lo primero que se implementa es el balance diario con sus pruebas, a partir de los casos de verificación ya definidos.
+**Estado actual: balance diario verificado.** El paquete ya calcula el balance, la energía no servida (ENS), el indicador de apagón y el costo de una trayectoria. Todavía no hay una ejecución Monte Carlo, configuración final ni resultados experimentales.
 
 ## Ruta rápida
 
@@ -15,17 +15,17 @@ Simulación Monte Carlo en Python para dimensionar la capacidad de almacenamient
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
-python -c 'import solar_sim'
+python -m unittest discover -s tests -v
 ```
 
-El último comando comprueba la instalación, no la simulación. Los datos de prueba ya están en `tests/fixtures/balance_cases.json`; el primer PR agregará las aserciones con `unittest`.
+La suite compara el balance con los valores de las tablas III–V, versionados en `tests/fixtures/balance_cases.json`. Para reutilizarlo, importá `balance_day` o `balance_trajectory` desde `solar_sim.balance`. `balance_trajectory` devuelve los resultados diarios, la ENS total en kWh, el indicador de apagón y los costos en USD. Requiere una tolerancia de apagón explícita en kWh: se aplica a cada día y no modifica la ENS acumulada ni el costo.
 
 ## Qué incluye el repositorio
 
 | Ruta | Contenido | Estado |
 | --- | --- | --- |
-| `src/solar_sim/` | Paquete Python de la simulación | Instalación lista; sin lógica del modelo |
-| `tests/` | Datos de verificación y futuras pruebas `unittest` | Casos III–V disponibles; aserciones pendientes |
+| `src/solar_sim/` | Paquete Python de la simulación | Balance diario y por trayectoria disponibles |
+| `tests/` | Datos de verificación y pruebas `unittest` | Casos III–V cubiertos |
 | `config/` | Configuración declarativa y diccionario de datos | Convenciones definidas en [`config/README.md`](config/README.md); sin configuración final |
 | `docs/` | Modelo, roadmap, issues y reporte de referencia | En revisión |
 | `results/` | Artefactos de ejecuciones | Se ignora por Git; nada de resultados versionado |
@@ -66,4 +66,4 @@ El repo se trabaja con un issue y una rama por tarea. Cada pull request incluye 
 
 ## Siguiente paso
 
-Empezá por el [issue #1: balance diario](https://github.com/Jaimewww/simulacion-parque-solar/issues/1). Usá los datos de las Tablas III, IV y V para escribir pruebas que fallen primero y pasen después de implementar `src/solar_sim/balance.py`. La [especificación versionada](docs/issues/primera-ronda/01-balance-diario.md) detalla los resultados esperados.
+Revisá el [issue #1: balance diario](https://github.com/Jaimewww/simulacion-parque-solar/issues/1) con la [especificación versionada](docs/issues/primera-ronda/01-balance-diario.md). La referencia determinística del [issue #2](https://github.com/Jaimewww/simulacion-parque-solar/issues/2) reutiliza este balance.
