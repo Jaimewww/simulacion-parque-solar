@@ -1,0 +1,17 @@
+# Python and local tooling
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+build/
+dist/
+/.atl/
+.env
+.env.*
+
+# Local inputs and generated results
+/SIMULACION_UNIDAD_2.md
+/bibliografia/
+/results/

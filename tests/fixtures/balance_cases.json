@@ -1,0 +1,58 @@
+{
+  "source": "docs/informe-referencia.md, Tables II–V",
+  "absolute_test_tolerance": 1e-9,
+  "parameters": {
+    "charge_efficiency": 0.9,
+    "discharge_efficiency": 0.8,
+    "investment_usd_per_kwh": 100,
+    "penalty_usd_per_kwh": 200
+  },
+  "cases": {
+    "five_days_with_storage": {
+      "capacity_kwh": 100,
+      "initial_charge_kwh": 50,
+      "generation_kwh": [140, 130, 40, 60, 100],
+      "demand_kwh": [100, 100, 100, 100, 100],
+      "expected": {
+        "surplus_kwh": [40, 30, 0, 0, 0],
+        "deficit_kwh": [0, 0, 60, 40, 0],
+        "charge_added_kwh": [36, 14, 0, 0, 0],
+        "battery_delivered_kwh": [0, 0, 60, 20, 0],
+        "end_charge_kwh": [86, 100, 25, 0, 0],
+        "unserved_kwh": [0, 0, 0, 20, 0],
+        "total_unserved_kwh": 20,
+        "investment_usd": 10000,
+        "penalty_usd": 4000,
+        "total_cost_usd": 14000,
+        "outage": true
+      }
+    },
+    "five_days_without_storage": {
+      "capacity_kwh": 0,
+      "initial_charge_kwh": 0,
+      "generation_kwh": [140, 130, 40, 60, 100],
+      "demand_kwh": [100, 100, 100, 100, 100],
+      "expected": {
+        "end_charge_kwh": [0, 0, 0, 0, 0],
+        "unserved_kwh": [0, 0, 60, 40, 0],
+        "total_unserved_kwh": 100,
+        "investment_usd": 0,
+        "penalty_usd": 20000,
+        "total_cost_usd": 20000,
+        "outage": true
+      }
+    },
+    "three_days_deterministic": {
+      "capacity_kwh": 100,
+      "initial_charge_kwh": 50,
+      "generation_kwh": [80, 80, 80],
+      "demand_kwh": [100, 100, 100],
+      "expected": {
+        "battery_delivered_kwh": [20, 20, 0],
+        "end_charge_kwh": [25, 0, 0],
+        "unserved_kwh": [0, 0, 20],
+        "total_unserved_kwh": 20
+      }
+    }
+  }
+}
