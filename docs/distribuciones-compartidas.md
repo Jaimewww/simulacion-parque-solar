@@ -1,6 +1,6 @@
 # Módulo compartido y acuerdos entre los issues 02 y 04
 
-La fuente del acuerdo es la [respuesta oficial de Ivett](https://github.com/Jaimewww/simulacion-parque-solar/issues/2#issuecomment-7365686805). Aceptó los cuatro puntos de la [propuesta histórica](propuesta-acuerdos-issue-02.md), con ajustes de ejecución y responsabilidades. El módulo matemático está implementado; el cierre completo de la coordinación sigue pendiente.
+Las fuentes del acuerdo son la [respuesta inicial de Ivett](https://github.com/Jaimewww/simulacion-parque-solar/issues/2#issuecomment-7365686805) y su [confirmación del 3 de diciembre de 2026](https://github.com/Jaimewww/simulacion-parque-solar/issues/2#issuecomment-7378839787), ambas bajo `ivecanahi`. Aceptó los cuatro puntos de la [propuesta histórica](propuesta-acuerdos-issue-02.md), con ajustes de ejecución y responsabilidades. El módulo matemático está implementado y sus cuatro firmas fueron aceptadas explícitamente. La coordinación propia del issue 02 está confirmada; las verificaciones experimentales asignadas al issue 04 se realizarán después de integrar el PR #10.
 
 ## Acuerdos confirmados y ajustes
 
@@ -13,12 +13,24 @@ La fuente del acuerdo es la [respuesta oficial de Ivett](https://github.com/Jaim
 
 La respuesta incluye condiciones adicionales que no se omiten:
 
-- **Ajuste A:** fijar la semilla por acuerdo en el hilo antes de ejecutar y registrarla en el PR. No existe aún una semilla definitiva acordada.
+- **Ajuste A:** fijar la semilla por acuerdo en el hilo antes de ejecutar y registrarla en el PR. Ivett confirmó **`20261202` para los cuatro casos de 100.000 valores aceptados cada uno**. Es exclusivamente una semilla de verificación del contraste; no define la semilla maestra del experimento ni se usa en la referencia determinística.
 - **Ajuste B:** las cotas de Hoeffding corresponden únicamente al contraste PCG64 bajo independencia; el LCG no adquiere garantías estadísticas por usar tramos no solapados.
-- **Ajuste C:** Ivett agrega una prueba nueva en `tests/test_muestreo.py`, sin reemplazar TC-07, TC-09 ni TC-10. Si 400.000 aceptados resultan demasiado costosos para la suite, documentará el script en `results/diagnostico/`. El cierre exige casos, semilla, `n` y resultados observados registrados en el PR.
-- Antes de cerrar el punto de módulo común deben acordarse el orden de merge y ejecutarse las suites de ambas ramas. La prueba del contador `consumo`/`estado` del `GeneradorLCG` corresponde a `tests/test_rng.py` del issue 04, intercalando una ejecución determinística entre extracciones y comprobando repetibilidad.
+- **Ajuste C:** Ivett agrega una prueba nueva en `tests/test_muestreo.py`, sin reemplazar TC-07, TC-09 ni TC-10. Si 400.000 aceptados resultan demasiado costosos para la suite, documentará el script en `results/diagnostico/`. Los resultados observados, casos, semilla y `n` se registrarán al ejecutar esa verificación del issue 04; no se atribuyen al issue 02.
+- La respuesta inicial pedía coordinar el orden de merge y comprobar las suites de ambas ramas. La confirmación posterior establece la secuencia exacta: **primero PR #10 (issue 02), después PR #8 (issue 04)**. Ivett rebasará el #8 cuando el #10 esté en `main`, implementará su adaptador y ejecutará la suite completa de su rama. Esa ejecución posterior no se presenta como realizada ni como condición previa al merge del #10.
 
-Víctor [propuso `20261202` y el orden issue 02 → PR #8](https://github.com/Jaimewww/simulacion-parque-solar/issues/2#issuecomment-7366333777). Son **propuestas pendientes de confirmación**, no parámetros finales. No se ejecutó la corrida estadística de los cuatro casos ni se afirma haber verificado la rama adaptada de Ivett. El PR del issue 02 debe mantenerse en borrador con `Refs #2` mientras falten esas confirmaciones y verificaciones.
+La [propuesta de Víctor de semilla y orden](https://github.com/Jaimewww/simulacion-parque-solar/issues/2#issuecomment-7366333777) quedó confirmada en el comentario final enlazado. El PR #10 puede pasar a revisión con `Closes #2` una vez repetidos sus controles propios. No se ejecutó la corrida estadística de los cuatro casos ni se afirma haber verificado la rama adaptada de Ivett.
+
+## Responsabilidades posteriores del issue 04
+
+Ivett conserva en su rama, después de integrar el PR #10:
+
+- El adaptador `muestreo.densidad_beta(x, alpha, beta)` a `beta_pdf`, sin cambiar su firma pública.
+- La prueba estadística nueva en `tests/test_muestreo.py`, preservando TC-07, TC-09 y TC-10.
+- La prueba en `tests/test_rng.py` que intercala la referencia determinística y comprueba `consumo` y `estado` de `GeneradorLCG`, además de repetibilidad.
+- El contraste de los cuatro casos (400.000 valores aceptados), con la semilla acordada; Hoeffding solo para PCG64 bajo las hipótesis de independencia y acotación correspondientes. Las diferencias del LCG son descriptivas y no acreditan garantías de cobertura.
+- La comprobación de compatibilidad con `alpha>1` y `beta>1`. `beta_pdf` rechaza valores menores o iguales a 1 mediante `ValueError`; Ivett indicó que sus muestreadores ya exigen `>1`, pero verificará y reportará el efecto al ejecutar su suite adaptada.
+
+Estas tareas y el rebase del PR #8 corresponden a Ivett. No se implementan desde el issue 02 ni se modifican sus archivos o su rama. Su verificación posterior no es un resultado de las 69 pruebas propias del PR #10.
 
 ## Interfaces implementadas
 
@@ -66,4 +78,4 @@ Todos estos son cálculos y pruebas **determinísticos**, sin ejecutar la nueva 
 
 ## Declaración de asistencia de IA
 
-Por instrucción de Víctor, Codex asistió en consultar la respuesta oficial, redactar la solicitud de confirmación de semilla/orden, crear primero las pruebas, extraer las funciones, revisar estabilidad, verificar valores independientemente y documentar los resultados. Los commits se realizan con la identidad de Víctor. Esta declaración no atribuye a Ivett acuerdos posteriores ni resultados de su rama que aún no se observaron.
+Por instrucción de Víctor, Codex asistió en consultar las respuestas oficiales, redactar la solicitud de confirmación de semilla/orden, crear primero las pruebas, extraer las funciones, revisar estabilidad, verificar valores independientemente y documentar los resultados y acuerdos confirmados. Los commits se realizan con la identidad de Víctor. Esta declaración no atribuye a Ivett resultados de su rama que aún no se observaron ni acredita una revisión humana independiente del PR completo.

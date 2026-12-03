@@ -2,7 +2,7 @@
 
 Simulación Monte Carlo en Python para dimensionar la capacidad de almacenamiento de un parque solar que abastece a una planta industrial. El repositorio documenta casos sintéticos de verificación; no contiene datos reales de la planta, configuración definitiva ni resultados experimentales.
 
-**Estado actual: balance diario, referencia determinística y módulo matemático compartido implementados.** El balance del PR #6 está integrado en `main`. Ivett aceptó la coordinación del issue 02 con ajustes; la semilla de verificación, el orden de integración y verificaciones de su rama siguen pendientes. El PR del issue 02 se prepara como borrador mientras se cierran esos puntos. Ver [verificación](docs/verificacion-deterministica.md) e [interfaces y acuerdos](docs/distribuciones-compartidas.md). Todavía no hay una ejecución Monte Carlo, configuración final ni resultados experimentales.
+**Estado actual: balance diario, referencia determinística y módulo matemático compartido implementados.** El balance del PR #6 está integrado en `main`. Ivett confirmó los acuerdos del issue 02, incluida la semilla `20261202` exclusivamente para el contraste estadístico y el orden de integración PR #10 → PR #8. El PR #10 está preparado para revisión; la adaptación de los muestreadores y sus verificaciones posteriores corresponden al issue 04. Ver [verificación](docs/verificacion-deterministica.md) e [interfaces y acuerdos](docs/distribuciones-compartidas.md). Todavía no hay una ejecución Monte Carlo, configuración final ni resultados experimentales.
 
 ## Ruta rápida
 

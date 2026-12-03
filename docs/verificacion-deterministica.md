@@ -10,7 +10,7 @@ El PR #6 fue integrado por Jaime el 2 de diciembre de 2026 mediante el commit de
 
 Se actualizó `main` local por fast-forward y se rebasaron exclusivamente los dos commits del issue 02 sobre ese merge. Antes se creó la referencia local `backup/2-referencia-deterministica-before-main-3b11e8b`, que conserva íntegros los commits originales. `git range-diff` confirmó igualdad de ambos parches: `dabb5e8` pasó a `2ea0e3c` (pruebas) y `3b11e8b` a `1fedc8b` (implementación). El rebase no produjo conflictos ni cambió el árbol de archivos. Un commit posterior de documentación registra esta actualización y la propuesta de coordinación.
 
-La rama está basada en `main` y su diff contiene exclusivamente la contribución del issue 02 y la extracción matemática que Ivett nos asignó. Se autoriza publicar el PR como borrador con `Refs #2` mientras estén pendientes la semilla, el orden de integración y la verificación coordinada. No se considera cerrado el issue 02 ni se solicita todavía una revisión formal.
+La rama está basada en `main` y su diff contiene exclusivamente la contribución del issue 02 y la extracción matemática que Ivett nos asignó. La confirmación final de Ivett permite preparar el PR #10 para revisión con `Closes #2`: la semilla y el orden están acordados, y las verificaciones de su rama se realizarán en el issue 04 después de integrar el #10. No se cierra manualmente el issue ni se afirma que esas verificaciones posteriores ya se hayan ejecutado.
 
 ## Fórmulas e interfaces
 
@@ -97,15 +97,15 @@ Se ejecutó además un script local independiente, `.venv/issue2_independent_che
 
 La primera resolución de Simpson (4.096/8.192 paneles) no convergía por debajo de `1e-9 kWh` en el intervalo estandarizado `[8,18]`; se aumentó a 16.384/32.768 antes de usar ese cálculo como referencia. No se relajó la tolerancia ni se cambió el resultado esperado del fixture. Las cifras anteriores describen verificación sintética de la implementación, no calidad de muestreadores ni precisión Monte Carlo.
 
-## Acuerdos pendientes y criterios de aceptación
+## Acuerdos confirmados y criterios de aceptación
 
-Ivett, cuenta **`ivecanahi`**, [aceptó oficialmente los cuatro puntos con ajustes](https://github.com/Jaimewww/simulacion-parque-solar/issues/2#issuecomment-7365686805). Se conserva la [propuesta original](propuesta-acuerdos-issue-02.md) como antecedente y se documentan los [acuerdos exactos e interfaces actuales](distribuciones-compartidas.md). Víctor [solicitó confirmar la semilla `20261202` y el orden issue 02 → PR #8](https://github.com/Jaimewww/simulacion-parque-solar/issues/2#issuecomment-7366333777); no se registró aún esa confirmación ni se ejecutó el nuevo contraste estadístico.
+Ivett, cuenta **`ivecanahi`**, [aceptó oficialmente los cuatro puntos con ajustes](https://github.com/Jaimewww/simulacion-parque-solar/issues/2#issuecomment-7365686805) y [confirmó el 3 de diciembre de 2026](https://github.com/Jaimewww/simulacion-parque-solar/issues/2#issuecomment-7378839787) la semilla `20261202`, las cuatro firmas y el orden PR #10 → PR #8. Se conserva la [propuesta original](propuesta-acuerdos-issue-02.md) como antecedente y se documentan los [acuerdos exactos, interfaces y responsabilidades posteriores](distribuciones-compartidas.md). La semilla se aplica exclusivamente a los cuatro casos de contraste estadístico (100.000 aceptados cada uno), no al experimento ni a la referencia determinística. No se ejecutó ese contraste desde el issue 02.
 
-| Decisión requerida | Situación y siguiente consulta |
+| Decisión compartida | Acuerdo confirmado y responsabilidad |
 | --- | --- |
 | Misma media teórica que los muestreadores del issue 04 | Aceptado explícitamente, incluidos soportes, unidades, truncamiento y valores de verificación |
-| Tolerancia y tamaño de muestra para contrastar medias | Aceptados cuatro casos, `n=100000` aceptados por caso, `m=4`, `alpha=0,01` familiar; Hoeffding solo para PCG64 bajo independencia. Semilla y ejecución aún pendientes; LCG solo descriptivo |
-| Compartir `φ`, `Φ` y densidad Beta | Extracción asignada a Víctor e implementada en `distribuciones`; Ivett hará el adaptador de `densidad_beta` en su rama. Orden de merge y suites coordinadas pendientes |
+| Tolerancia y tamaño de muestra para contrastar medias | Aceptados cuatro casos, `n=100000` aceptados por caso, `m=4`, `alpha=0,01` familiar y semilla de verificación `20261202`; Hoeffding solo para PCG64 bajo independencia. LCG solo descriptivo. Ejecución posterior a cargo del issue 04 |
+| Compartir `φ`, `Φ` y densidad Beta | Extracción asignada a Víctor e implementada en `distribuciones`, con las cuatro firmas aceptadas y 69 pruebas propias en verde. Orden confirmado: PR #10 antes que PR #8. Ivett hará el adaptador y ejecutará su suite después de rebasar sobre `main` con el #10 integrado |
 | Ausencia de consumo del LCG | Confirmada por Ivett: cero uniformes, propuestas y extracciones. Prueba con contador en `tests/test_rng.py` a cargo del issue 04 |
 
 | Criterio del issue 02 | Estado |
@@ -116,10 +116,12 @@ Ivett, cuenta **`ivecanahi`**, [aceptó oficialmente los cuatro puntos con ajust
 | `Edet` igual al acumulado con tolerancia `1e-9` | Cumplido en las verificaciones ejecutadas |
 | Reutilización del balance del issue 01 | Cumplido; delegación en `balance_trajectory`, comprobada con espía |
 | Unidades y rangos en docstrings | Cumplido |
-| Acuerdos explícitos con Ivett registrados en el PR | Aceptación con ajustes enlazada; **cierre pendiente** de semilla, orden y verificaciones asignadas al issue 04. Se publica como borrador |
+| Acuerdos explícitos con Ivett registrados en el PR | Cumplido; aceptación inicial y confirmación final enlazadas en el PR #10, con semilla, orden, cuatro firmas y separación explícita de las verificaciones futuras del issue 04 |
 | Prueba de preservación del issue 01 | Cumplido; prueba nueva y 17 originales en verde |
 
-La dependencia del PR #6 ya está integrada. El PR se publica **como borrador**, con `Refs #2`, el enlace a la aceptación de Ivett y el cierre de coordinación sin marcar. No se usa `Closes #2` ni se solicita revisión hasta resolver lo pendiente. No se implementan configuración, muestreadores, escenarios, malla ni experimentos de los issues 03–05.
+La dependencia del PR #6 ya está integrada y los ocho criterios propios del issue 02 están satisfechos. Se prepara el PR #10 **listo para revisión**, con `Closes #2` y solicitud a `ivecanahi`, tras repetir sus controles finales. Esto no aprueba ni fusiona el PR. No se implementan configuración, muestreadores, escenarios, malla ni experimentos de los issues 03–05.
+
+Ivett realizará en el issue 04 el adaptador `muestreo.densidad_beta(x, alpha, beta)`, la nueva prueba de `tests/test_muestreo.py` preservando TC-07/TC-09/TC-10, la prueba de integración `consumo`/`estado` de `GeneradorLCG` en `tests/test_rng.py`, el contraste de 400.000 aceptados y la comprobación de compatibilidad de sus muestreadores con `alpha>1` y `beta>1`. Se rechazan valores menores o iguales a 1 en el módulo común; la compatibilidad de la rama adaptada será comprobada por ella después de integrar el #10. No se declara ejecutada ninguna de esas verificaciones posteriores.
 
 ## Extracción de distribuciones: nueva evidencia TDD
 
@@ -129,7 +131,13 @@ Se extrajeron `standard_normal_pdf`, `standard_normal_cdf` y `beta_mean`, junto 
 
 Durante la revisión se detectó pérdida de resolución de `lgamma` para formas extremas: una Beta simétrica con formas `1e100` devolvía cero en el centro. Se extendió primero la prueba, que falló con `ValueError not raised` (21 pruebas, un fallo), y luego se añadió un error explícito por resolución logarítmica insuficiente. Ese rojo adicional está en `.venv/issue2-distributions-extreme-red.txt`; no se ocultó ajustando valores esperados.
 
-La suite final aprobó **69 pruebas, 0 fallos y 0 errores**, incluidas las 17 del balance, las 31 determinísticas y las 21 del módulo compartido. También pasaron `pip check` y `git diff --check`. Las medias guardadas y los hashes de tres trayectorias (déficit, equilibrio de 7.300 días y excedente) coincidieron exactamente antes y después de la extracción. Las comprobaciones independientes adicionales se detallan en [distribuciones-compartidas.md](distribuciones-compartidas.md). Estas verificaciones son determinísticas; no se ejecutó la nueva corrida de muestreo pendiente de semilla.
+La suite final aprobó **69 pruebas, 0 fallos y 0 errores**, incluidas las 17 del balance, las 31 determinísticas y las 21 del módulo compartido. También pasaron `pip check` y `git diff --check`. Las medias guardadas y los hashes de tres trayectorias (déficit, equilibrio de 7.300 días y excedente) coincidieron exactamente antes y después de la extracción. Las comprobaciones independientes adicionales se detallan en [distribuciones-compartidas.md](distribuciones-compartidas.md). Estas verificaciones son determinísticas; no se ejecutó la nueva corrida de muestreo, que tiene semilla confirmada y corresponde posteriormente al issue 04.
+
+## Verificación final tras la confirmación de acuerdos
+
+El 3 de diciembre de 2026 se volvió a consultar la confirmación oficial, la identidad de Git y la sesión `vicfer-nando`. `git fetch origin` confirmó que `main` local y remoto seguían en `2e2c5dd`, sin cambios nuevos que rebasar; los cinco commits propios existentes se conservan íntegros. En esta actualización solo se editaron seis documentos, sin cambios en fuentes, pruebas, fixtures o dependencias.
+
+Se repitió `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`: **69 aprobadas, 0 fallos y 0 errores** (17 del balance, 31 determinísticas y 21 del módulo compartido). `pip check` informó `No broken requirements found.`; `git diff --check` y `git diff --check origin/main...HEAD` terminaron sin errores. La comprobación independiente se repitió: 40 intervalos Normal (diferencia máxima `1,0242917625191694e-12 kWh`), 64 casos climáticos (`1,1102230246251565e-16`) y 540 trayectorias con referencia racional exacta (`2,0747847884194925e-11 kWh`). Todos quedan bajo `1e-9` en las magnitudes comprobadas. No se consumieron muestras PCG64/LCG ni se ejecutaron las pruebas futuras del issue 04.
 
 ## Ejemplo reproducible
 
@@ -156,4 +164,4 @@ print(generation, demand, trajectory.total_unserved_kwh, trajectory.outage)
 
 ## Declaración de asistencia de IA
 
-Por instrucción de Víctor, Codex asistió en la lectura de requisitos, revisión de dependencias y acuerdos registrados, cálculo independiente de valores, escritura de pruebas antes de implementar, programación, documentación y ejecución de verificaciones. Los commits conservan la identidad de Víctor y distinguen las fases roja y verde. Esta declaración no acredita una revisión humana independiente ni acuerdos de Ivett: la coordinación y revisión del equipo siguen pendientes. No se agregan fuentes bibliográficas ni resultados experimentales inventados.
+Por instrucción de Víctor, Codex asistió en la lectura de requisitos, revisión de dependencias y acuerdos registrados, cálculo independiente de valores, escritura de pruebas antes de implementar, programación, documentación y ejecución de verificaciones y operaciones autorizadas de Git/GitHub. Los commits conservan la identidad de Víctor y distinguen las fases roja y verde. Los acuerdos de Ivett se sustentan en sus comentarios enlazados; esta declaración no acredita una revisión humana independiente del PR completo ni pruebas de su rama pendientes de ejecución. No se agregan fuentes bibliográficas ni resultados experimentales inventados.
