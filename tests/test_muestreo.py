@@ -138,5 +138,126 @@ class TestDiagnostico(unittest.TestCase):
         self.assertFalse(math.isnan(d["chi2"]))
 
 
+class TestAdaptadorDensidadBeta(unittest.TestCase):
+    """Acuerdo issue 02/04, punto 3 — densidad_beta adapta a la fuente común."""
+
+    def test_coincide_con_beta_pdf(self):
+        from solar_sim import distribuciones
+
+        for x in (0.0, 0.1, 0.5, 0.9, 1.0, 1.5):
+            for alpha, beta in ((2.0, 2.0), (4.0, 2.0), (2.0, 4.0)):
+                self.assertAlmostEqual(
+                    muestreo.densidad_beta(x, alpha, beta),
+                    distribuciones.beta_pdf(x, alpha, beta),
+                    places=12,
+                )
+
+    def test_rechaza_formas_no_mayores_que_uno(self):
+        for alpha, beta in ((1.0, 2.0), (2.0, 1.0), (0.5, 2.0)):
+            with self.assertRaises(ValueError):
+                muestreo.densidad_beta(0.5, alpha, beta)
+
+    def test_firma_publica(self):
+        import inspect
+
+        nombres = list(inspect.signature(muestreo.densidad_beta).parameters)
+        self.assertEqual(nombres, ["x", "alpha", "beta"])
+
+
+SEMILLA_VERIFICACION = 20261202  # acordada en el issue 02 (comentario 7378839787)
+N_ACEPTADOS = 100_000
+ALPHA_FAMILIAR = 0.01
+CASOS_MEDIAS = (
+    # nombre, tipo, parametros, (a, b) para la cota de Hoeffding
+    ("beta_despejada", "beta", (4.0, 2.0), (0.0, 1.0)),
+    ("beta_nublada", "beta", (2.0, 4.0), (0.0, 1.0)),
+    ("demanda_simetrica", "normal", (100.0, 10.0, 80.0, 120.0), (80.0, 120.0)),
+    ("demanda_asimetrica", "normal", (100.0, 10.0, 90.0, 120.0), (90.0, 120.0)),
+)
+
+
+def tolerancia_hoeffding(a, b, n=N_ACEPTADOS, m=len(CASOS_MEDIAS), alpha=ALPHA_FAMILIAR):
+    """epsilon = (b-a) * sqrt(ln(2m/alpha) / (2n)), con cota de la unión."""
+    return (b - a) * math.sqrt(math.log(2 * m / alpha) / (2 * n))
+
+
+def media_teorica(tipo, parametros):
+    from solar_sim import deterministico, distribuciones
+
+    if tipo == "beta":
+        return distribuciones.beta_mean(*parametros)
+    return deterministico.truncated_normal_mean(*parametros)
+
+
+def muestrear_caso(tipo, parametros, fuente, n=N_ACEPTADOS):
+    if tipo == "beta":
+        return muestreo.muestrear_beta_muchos(n, *parametros, fuente=fuente)
+    mu, sigma, dmin, dmax = parametros
+    return muestreo.muestrear_normal_truncada_muchos(n, mu, sigma, dmin, dmax, fuente)
+
+
+class TestToleranciasHoeffding(unittest.TestCase):
+    """Las cotas acordadas, calculadas analíticamente en el issue 02."""
+
+    def test_valores_acordados(self):
+        self.assertAlmostEqual(tolerancia_hoeffding(0, 1), 0.005781268, places=9)
+        self.assertAlmostEqual(tolerancia_hoeffding(80, 120), 0.231250716, places=8)
+        self.assertAlmostEqual(tolerancia_hoeffding(90, 120), 0.173438037, places=8)
+
+    def test_medias_teoricas_acordadas(self):
+        self.assertAlmostEqual(media_teorica("beta", (4.0, 2.0)), 2 / 3, places=12)
+        self.assertAlmostEqual(media_teorica("beta", (2.0, 4.0)), 1 / 3, places=12)
+        self.assertAlmostEqual(
+            media_teorica("normal", (100.0, 10.0, 80.0, 120.0)), 100.0, places=9
+        )
+        self.assertAlmostEqual(
+            media_teorica("normal", (100.0, 10.0, 90.0, 120.0)),
+            102.29637179091329,
+            places=9,
+        )
+
+
+class TestContrasteMediasPCG64(unittest.TestCase):
+    """Acuerdo punto 2 — cuatro casos, 100.000 aceptados, solo PCG64."""
+
+    def test_medias_dentro_de_hoeffding(self):
+        import numpy as np
+
+        flujos = rng.flujos_pcg64(SEMILLA_VERIFICACION, len(CASOS_MEDIAS))
+        for flujo, (nombre, tipo, parametros, (a, b)) in zip(flujos, CASOS_MEDIAS):
+            with self.subTest(caso=nombre):
+                fuente = lambda f=flujo: float(1.0 - f.random())  # en (0, 1]
+                valores, tasa = muestrear_caso(tipo, parametros, fuente)
+                self.assertEqual(len(valores), N_ACEPTADOS)
+                diferencia = abs(sum(valores) / N_ACEPTADOS - media_teorica(tipo, parametros))
+                epsilon = tolerancia_hoeffding(a, b)
+                self.assertLessEqual(
+                    diferencia, epsilon,
+                    f"{nombre}: diferencia={diferencia:.6f} epsilon={epsilon:.6f} tasa={tasa:.4f}",
+                )
+
+
+class TestContrasteMediasLCGDescriptivo(unittest.TestCase):
+    """Acuerdo ajuste B — con el LCG solo se reportan diferencias, sin cobertura."""
+
+    def test_reporta_diferencias_sin_afirmar_cobertura(self):
+        reporte = {}
+        for k, (nombre, tipo, parametros, (a, b)) in enumerate(CASOS_MEDIAS):
+            g = rng.GeneradorLCG(semilla=SEMILLA_VERIFICACION + k)
+            valores, tasa = muestrear_caso(tipo, parametros, g.uniforme)
+            media = sum(valores) / N_ACEPTADOS
+            reporte[nombre] = {
+                "media": media,
+                "teorica": media_teorica(tipo, parametros),
+                "diferencia": abs(media - media_teorica(tipo, parametros)),
+                "epsilon_hoeffding": tolerancia_hoeffding(a, b),
+                "tasa": tasa,
+                "uniformes": g.consumo,
+            }
+        for nombre, fila in reporte.items():
+            print(f"[LCG] {nombre}: " + ", ".join(f"{c}={v:.6f}" for c, v in fila.items()))
+            self.assertTrue(all(math.isfinite(v) for v in fila.values()))
+
+
 if __name__ == "__main__":
     unittest.main()

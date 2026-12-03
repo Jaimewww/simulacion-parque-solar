@@ -19,6 +19,8 @@ from __future__ import annotations
 import math
 from typing import Callable, Dict, List, Tuple
 
+from .distribuciones import beta_pdf
+
 Fuente = Callable[[], float]
 
 
@@ -54,12 +56,13 @@ def muestrear_racha(p: float, fuente: Fuente) -> int:
 # Beta por aceptacion-rechazo
 # --------------------------------------------------------------------------
 def densidad_beta(x: float, alpha: float, beta: float) -> float:
-    """Densidad Beta(alpha, beta) en x, con la constante de normalizacion."""
-    if not 0.0 < x < 1.0:
-        return 0.0
-    log_b = math.lgamma(alpha) + math.lgamma(beta) - math.lgamma(alpha + beta)
-    log_f = (alpha - 1) * math.log(x) + (beta - 1) * math.log(1.0 - x) - log_b
-    return math.exp(log_f)
+    """Densidad Beta(alpha, beta) en x (adimensional).
+
+    Adaptador de `solar_sim.distribuciones.beta_pdf`, la fuente numerica comun
+    acordada con el issue 02. Requiere alpha, beta finitos y > 1 (`ValueError`
+    en otro caso) y devuelve 0 fuera de (0, 1).
+    """
+    return beta_pdf(x, alpha, beta)
 
 
 def moda_beta(alpha: float, beta: float) -> float:

@@ -161,5 +161,62 @@ class TestContrastePCG64(unittest.TestCase):
         self.assertIsInstance(reporte["diferencias"]["media"], float)
 
 
+class TestReferenciaDeterministicaSinConsumo(unittest.TestCase):
+    """Acuerdo issue 02/04, punto 4 — la referencia no consume el LCG."""
+
+    @staticmethod
+    def _referencia():
+        from solar_sim import deterministico
+
+        irradiancia = deterministico.mean_irradiance(
+            clear_alpha=4.0, clear_beta=2.0, cloudy_alpha=2.0, cloudy_beta=4.0,
+            clear_end_probability=0.25, cloudy_end_probability=0.50,
+        )
+        generacion = deterministico.deterministic_generation(180.0, irradiancia)
+        demanda = deterministico.truncated_normal_mean(100.0, 10.0, 80.0, 120.0)
+        trayectoria = deterministico.deterministic_trajectory(
+            generacion, demanda, horizon_days=30, capacity_kwh=100.0,
+            initial_charge_fraction=0.5, charge_efficiency=0.9,
+            discharge_efficiency=0.8, outage_tolerance_kwh=0.0,
+            investment_usd_per_kwh=1.0, penalty_usd_per_kwh=1.0,
+        )
+        ens = deterministico.analytical_unserved_energy(
+            generacion, demanda, horizon_days=30, capacity_kwh=100.0,
+            initial_charge_fraction=0.5, discharge_efficiency=0.8,
+        )
+        return generacion, demanda, trayectoria, ens
+
+    def test_consumo_y_estado_no_cambian(self):
+        g = rng.GeneradorLCG(semilla=20261202, presupuesto=1_000)
+        g.uniformes(10)
+        consumo, estado, restante = g.consumo, g.estado, g.restante
+        self._referencia()
+        self.assertEqual(
+            (g.consumo, g.estado, g.restante), (consumo, estado, restante)
+        )
+
+    def test_secuencia_identica_con_y_sin_referencia_intercalada(self):
+        solo = rng.GeneradorLCG(semilla=20261202)
+        esperado = [solo.uniforme() for _ in range(20)]
+
+        mezclado = rng.GeneradorLCG(semilla=20261202)
+        observado = []
+        for _ in range(20):
+            observado.append(mezclado.uniforme())
+            self._referencia()
+        self.assertEqual(esperado, observado)
+        self.assertEqual(mezclado.consumo, 20)
+
+    def test_resultado_repetible(self):
+        g = rng.GeneradorLCG(semilla=1)
+        primera = self._referencia()
+        g.uniforme()
+        segunda = self._referencia()
+        self.assertEqual(primera[0], segunda[0])
+        self.assertEqual(primera[1], segunda[1])
+        self.assertEqual(primera[3], segunda[3])
+        self.assertEqual(primera[2], segunda[2])
+
+
 if __name__ == "__main__":
     unittest.main()
