@@ -6,7 +6,11 @@ Implementación de las ecuaciones (13)–(16) de `docs/informe-referencia.md` y 
 
 El módulo `src/solar_sim/deterministico.py` calcula las medias teóricas y una trayectoria de generación y demanda constantes. Reutiliza `solar_sim.balance.balance_trajectory` y devuelve su mismo `TrajectoryBalance`. No duplica ecuaciones de batería, no consume números pseudoaleatorios ni tramos del LCG, y no agrega dependencias de ejecución.
 
-La rama `feat/2-referencia-deterministica` parte del commit aprobado del PR #6, `ca4fad6a1a3e06618869af08a9d0ea1cd44d972c`, porque ese PR y el issue 01 seguían abiertos al consultar GitHub. No se debe abrir el PR del issue 02 contra `main` hasta integrar la dependencia, actualizar esta rama y volver a verificar el diff y la suite. La implementación funcional puede revisarse en la rama, pero el issue 02 no se considera cerrado.
+El PR #6 fue integrado por Jaime el 2 de diciembre de 2026 mediante el commit de merge `2e2c5dd6b90447b246ecdfec0566c130ed20256c`, cuyos padres son `3db9fa1` y el commit aprobado `ca4fad6`. La dependencia técnica está integrada; el issue 01 todavía figura abierto administrativamente y no se modificó su estado.
+
+Se actualizó `main` local por fast-forward y se rebasaron exclusivamente los dos commits del issue 02 sobre ese merge. Antes se creó la referencia local `backup/2-referencia-deterministica-before-main-3b11e8b`, que conserva íntegros los commits originales. `git range-diff` confirmó igualdad de ambos parches: `dabb5e8` pasó a `2ea0e3c` (pruebas) y `3b11e8b` a `1fedc8b` (implementación). El rebase no produjo conflictos ni cambió el árbol de archivos. Un commit posterior de documentación registra esta actualización y la propuesta de coordinación.
+
+La rama está basada en `main` y su diff contiene exclusivamente la contribución del issue 02. La publicación del PR sigue pendiente de los acuerdos explícitos con Ivett: la implementación funcional puede revisarse en la rama, pero el issue 02 no se considera cerrado.
 
 ## Fórmulas e interfaces
 
@@ -69,6 +73,8 @@ Entorno observado: Python 3.13.14 en `.venv`, paquete instalado en modo editable
 3. Se conservó esa fase en el commit independiente `dabb5e8`, `test: define deterministic reference acceptance cases`, sin implementación. Su mensaje registra el fallo observado y la asistencia de IA.
 4. Después se implementó el módulo y la suite pasó: **48 pruebas, 0 fallos, 0 errores**, incluidas las 17 originales y las 31 nuevas. La nueva prueba de preservación recorre los fixtures originales antes y después de una ejecución determinística, comprobando también los costos.
 
+Después del rebase se reprodujo el rojo desde una copia aislada del commit de pruebas `2ea0e3c`, con `PYTHONPATH` apuntando a esa copia y Python con `-S` para excluir la instalación editable actual. Se observaron nuevamente 17 pruebas originales aprobadas y un error de importación por ausencia de `solar_sim.deterministico` (18 entradas, salida 1). El resultado está en `.venv/issue2-red-rebased.txt`. La suite de la rama actual volvió a pasar: **48 pruebas, 0 fallos y 0 errores**; el merge de `main` no añadió pruebas adicionales a las 17 originales. También pasaron `pip check`, `git diff --check` y `git diff --check main...HEAD`. El log posterior a la actualización está en `.venv/issue2-green-after-main.txt`.
+
 Comandos de verificación desde PowerShell:
 
 ```powershell
@@ -93,7 +99,7 @@ La primera resolución de Simpson (4.096/8.192 paneles) no convergía por debajo
 
 ## Acuerdos pendientes y criterios de aceptación
 
-Se consultaron las descripciones y comentarios de los issues 02 y 04 y los PR #8 y #9. No había comentarios ni revisiones que acreditaran los acuerdos del issue 02. Ivett figura como responsable del issue 04 con la cuenta **`ivecanahi`**. No se solicitó revisión porque aún no corresponde publicar el PR del issue 02.
+Se consultaron nuevamente las descripciones y comentarios de los issues 02 y 04, los PR #8 y #9 y sus comentarios de revisión. No había comentarios ni revisiones que acreditaran los acuerdos del issue 02. Ivett figura como responsable del issue 04 con la cuenta **`ivecanahi`**. Se preparó una [propuesta técnica concreta para los cuatro acuerdos](propuesta-acuerdos-issue-02.md), pero no se envió ni se presentó como aprobada. No se solicitó revisión porque aún no corresponde publicar el PR del issue 02.
 
 | Decisión requerida | Situación y siguiente consulta |
 | --- | --- |
@@ -113,7 +119,7 @@ Se consultaron las descripciones y comentarios de los issues 02 y 04 y los PR #8
 | Acuerdos explícitos con Ivett registrados en el PR | **Pendiente; no se atribuyen acuerdos ni aprobaciones inexistentes** |
 | Prueba de preservación del issue 01 | Cumplido; prueba nueva y 17 originales en verde |
 
-No se publica un PR ni se usa `Closes #2` mientras estén pendientes la dependencia y los acuerdos obligatorios. No se implementan configuración, muestreadores, escenarios, malla ni experimentos de los issues 03–05.
+La dependencia del PR #6 ya está integrada. No se publica un PR ni se usa `Closes #2` mientras sigan pendientes los acuerdos obligatorios. La descripción del futuro PR queda preparada localmente en `.venv/issue2-pr-description.md`, con `Refs #2` y el criterio de coordinación sin marcar. No se implementan configuración, muestreadores, escenarios, malla ni experimentos de los issues 03–05.
 
 ## Ejemplo reproducible
 

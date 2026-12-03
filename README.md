@@ -2,7 +2,7 @@
 
 Simulación Monte Carlo en Python para dimensionar la capacidad de almacenamiento de un parque solar que abastece a una planta industrial. El repositorio documenta casos sintéticos de verificación; no contiene datos reales de la planta, configuración definitiva ni resultados experimentales.
 
-**Estado actual: balance diario y referencia determinística implementados.** El paquete calcula el balance, la energía no servida (ENS), el indicador de apagón, el costo de una trayectoria y las medias teóricas de referencia. La integración y los acuerdos del issue 02 siguen pendientes; ver [su verificación y limitaciones](docs/verificacion-deterministica.md). Todavía no hay una ejecución Monte Carlo, configuración final ni resultados experimentales.
+**Estado actual: balance diario y referencia determinística implementados.** El paquete calcula el balance, la energía no servida (ENS), el indicador de apagón, el costo de una trayectoria y las medias teóricas de referencia. El balance del PR #6 está integrado en `main`; para publicar el PR del issue 02 siguen pendientes los acuerdos explícitos con Ivett. Ver [su verificación y limitaciones](docs/verificacion-deterministica.md). Todavía no hay una ejecución Monte Carlo, configuración final ni resultados experimentales.
 
 ## Ruta rápida
 
