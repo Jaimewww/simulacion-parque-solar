@@ -2,7 +2,7 @@
 
 Simulación Monte Carlo en Python para dimensionar la capacidad de almacenamiento de un parque solar que abastece a una planta industrial. El repositorio documenta casos sintéticos de verificación; no contiene datos reales de la planta, configuración definitiva ni resultados experimentales.
 
-**Estado actual: balance diario y referencia determinística implementados.** El paquete calcula el balance, la energía no servida (ENS), el indicador de apagón, el costo de una trayectoria y las medias teóricas de referencia. El balance del PR #6 está integrado en `main`; para publicar el PR del issue 02 siguen pendientes los acuerdos explícitos con Ivett. Ver [su verificación y limitaciones](docs/verificacion-deterministica.md). Todavía no hay una ejecución Monte Carlo, configuración final ni resultados experimentales.
+**Estado actual: balance diario, referencia determinística y módulo matemático compartido implementados.** El balance del PR #6 está integrado en `main`. Ivett aceptó la coordinación del issue 02 con ajustes; la semilla de verificación, el orden de integración y verificaciones de su rama siguen pendientes. El PR del issue 02 se prepara como borrador mientras se cierran esos puntos. Ver [verificación](docs/verificacion-deterministica.md) e [interfaces y acuerdos](docs/distribuciones-compartidas.md). Todavía no hay una ejecución Monte Carlo, configuración final ni resultados experimentales.
 
 ## Ruta rápida
 
@@ -21,6 +21,8 @@ python -m unittest discover -s tests -v
 La suite compara el balance con los valores de las tablas III–V, versionados en `tests/fixtures/balance_cases.json`. Para reutilizarlo, importá `balance_day` o `balance_trajectory` desde `solar_sim.balance`. `balance_trajectory` devuelve los resultados diarios, la ENS total en kWh, el indicador de apagón y los costos en USD. Requiere una tolerancia de apagón explícita en kWh: se aplica a cada día y no modifica la ENS acumulada ni el costo.
 
 La referencia se importa desde `solar_sim.deterministico`: calcula proporciones estacionarias, medias Beta, irradiancia ponderada, generación y demanda Normal truncada. `deterministic_trajectory` reutiliza `balance_trajectory`; `analytical_unserved_energy` contrasta su ENS con la fórmula analítica. El [ejemplo reproducible y la evidencia TDD](docs/verificacion-deterministica.md) usan únicamente datos sintéticos de verificación y biblioteca estándar.
+
+Las funciones canónicas `standard_normal_pdf`, `standard_normal_cdf`, `beta_mean` y `beta_pdf` se importan desde `solar_sim.distribuciones`, un módulo neutral sin generadores ni dependencias externas. Los tres nombres que ya exponía `deterministico` siguen disponibles como importaciones de esas mismas funciones.
 
 ## Qué incluye el repositorio
 

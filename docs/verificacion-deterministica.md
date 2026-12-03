@@ -10,7 +10,7 @@ El PR #6 fue integrado por Jaime el 2 de diciembre de 2026 mediante el commit de
 
 Se actualizó `main` local por fast-forward y se rebasaron exclusivamente los dos commits del issue 02 sobre ese merge. Antes se creó la referencia local `backup/2-referencia-deterministica-before-main-3b11e8b`, que conserva íntegros los commits originales. `git range-diff` confirmó igualdad de ambos parches: `dabb5e8` pasó a `2ea0e3c` (pruebas) y `3b11e8b` a `1fedc8b` (implementación). El rebase no produjo conflictos ni cambió el árbol de archivos. Un commit posterior de documentación registra esta actualización y la propuesta de coordinación.
 
-La rama está basada en `main` y su diff contiene exclusivamente la contribución del issue 02. La publicación del PR sigue pendiente de los acuerdos explícitos con Ivett: la implementación funcional puede revisarse en la rama, pero el issue 02 no se considera cerrado.
+La rama está basada en `main` y su diff contiene exclusivamente la contribución del issue 02 y la extracción matemática que Ivett nos asignó. Se autoriza publicar el PR como borrador con `Refs #2` mientras estén pendientes la semilla, el orden de integración y la verificación coordinada. No se considera cerrado el issue 02 ni se solicita todavía una revisión formal.
 
 ## Fórmulas e interfaces
 
@@ -99,27 +99,37 @@ La primera resolución de Simpson (4.096/8.192 paneles) no convergía por debajo
 
 ## Acuerdos pendientes y criterios de aceptación
 
-Se consultaron nuevamente las descripciones y comentarios de los issues 02 y 04, los PR #8 y #9 y sus comentarios de revisión. No había comentarios ni revisiones que acreditaran los acuerdos del issue 02. Ivett figura como responsable del issue 04 con la cuenta **`ivecanahi`**. Se preparó una [propuesta técnica concreta para los cuatro acuerdos](propuesta-acuerdos-issue-02.md), pero no se envió ni se presentó como aprobada. No se solicitó revisión porque aún no corresponde publicar el PR del issue 02.
+Ivett, cuenta **`ivecanahi`**, [aceptó oficialmente los cuatro puntos con ajustes](https://github.com/Jaimewww/simulacion-parque-solar/issues/2#issuecomment-7365686805). Se conserva la [propuesta original](propuesta-acuerdos-issue-02.md) como antecedente y se documentan los [acuerdos exactos e interfaces actuales](distribuciones-compartidas.md). Víctor [solicitó confirmar la semilla `20261202` y el orden issue 02 → PR #8](https://github.com/Jaimewww/simulacion-parque-solar/issues/2#issuecomment-7366333777); no se registró aún esa confirmación ni se ejecutó el nuevo contraste estadístico.
 
 | Decisión requerida | Situación y siguiente consulta |
 | --- | --- |
-| Misma media teórica que los muestreadores del issue 04 | Las fórmulas oficiales están implementadas; Víctor e Ivett deben confirmar explícitamente parámetros, truncamiento y referencia común |
-| Tolerancia y tamaño de muestra para contrastar medias | Pendientes; `1e-9` es tolerancia de verificación aritmética, no un umbral estadístico ni un tamaño de muestra aprobado |
-| Compartir `φ`, `Φ` y densidad Beta | `standard_normal_pdf/cdf` están disponibles en este módulo. El PR #8 propone `densidad_beta` en `muestreo.py`; debe acordarse la interfaz y dirección de importaciones antes de integrar, sin copiar esa densidad aquí |
-| Ausencia de consumo del LCG | La implementación no consume aleatoriedad y tiene prueba de estado aleatorio; falta la confirmación explícita de Ivett para cerrar el acuerdo |
+| Misma media teórica que los muestreadores del issue 04 | Aceptado explícitamente, incluidos soportes, unidades, truncamiento y valores de verificación |
+| Tolerancia y tamaño de muestra para contrastar medias | Aceptados cuatro casos, `n=100000` aceptados por caso, `m=4`, `alpha=0,01` familiar; Hoeffding solo para PCG64 bajo independencia. Semilla y ejecución aún pendientes; LCG solo descriptivo |
+| Compartir `φ`, `Φ` y densidad Beta | Extracción asignada a Víctor e implementada en `distribuciones`; Ivett hará el adaptador de `densidad_beta` en su rama. Orden de merge y suites coordinadas pendientes |
+| Ausencia de consumo del LCG | Confirmada por Ivett: cero uniformes, propuestas y extracciones. Prueba con contador en `tests/test_rng.py` a cargo del issue 04 |
 
 | Criterio del issue 02 | Estado |
 | --- | --- |
 | TC-01–TC-07 anteriores a implementación y fallo por ausencia | Cumplido; commit rojo separado y ejecución real documentada |
-| Suite en verde | Cumplido; 48/48 |
+| Suite en verde | Cumplido; 69/69 después de la extracción (48 anteriores y 21 nuevas) |
 | Demanda con fórmula truncada | Cumplido; caso simétrico, asimétrico y colas |
 | `Edet` igual al acumulado con tolerancia `1e-9` | Cumplido en las verificaciones ejecutadas |
 | Reutilización del balance del issue 01 | Cumplido; delegación en `balance_trajectory`, comprobada con espía |
 | Unidades y rangos en docstrings | Cumplido |
-| Acuerdos explícitos con Ivett registrados en el PR | **Pendiente; no se atribuyen acuerdos ni aprobaciones inexistentes** |
+| Acuerdos explícitos con Ivett registrados en el PR | Aceptación con ajustes enlazada; **cierre pendiente** de semilla, orden y verificaciones asignadas al issue 04. Se publica como borrador |
 | Prueba de preservación del issue 01 | Cumplido; prueba nueva y 17 originales en verde |
 
-La dependencia del PR #6 ya está integrada. No se publica un PR ni se usa `Closes #2` mientras sigan pendientes los acuerdos obligatorios. La descripción del futuro PR queda preparada localmente en `.venv/issue2-pr-description.md`, con `Refs #2` y el criterio de coordinación sin marcar. No se implementan configuración, muestreadores, escenarios, malla ni experimentos de los issues 03–05.
+La dependencia del PR #6 ya está integrada. El PR se publica **como borrador**, con `Refs #2`, el enlace a la aceptación de Ivett y el cierre de coordinación sin marcar. No se usa `Closes #2` ni se solicita revisión hasta resolver lo pendiente. No se implementan configuración, muestreadores, escenarios, malla ni experimentos de los issues 03–05.
+
+## Extracción de distribuciones: nueva evidencia TDD
+
+Antes de crear `src/solar_sim/distribuciones.py` se escribieron 21 métodos nuevos en `tests/test_distribuciones.py` y se verificó su sintaxis. La suite aprobó las 48 pruebas anteriores y falló al importar `solar_sim.distribuciones` por ausencia del módulo: 49 entradas, un error de importación, salida 1. El commit **`4fffd8f`** conserva esta fase sin implementación; el log local es `.venv/issue2-distributions-red.txt`.
+
+Se extrajeron `standard_normal_pdf`, `standard_normal_cdf` y `beta_mean`, junto con su validación numérica interna, y se agregó `beta_pdf` con normalización logarítmica. `deterministico` importa y vuelve a exponer las mismas tres funciones, sin una segunda implementación. La demanda truncada permanece en ese módulo por su contrato energético y utiliza las funciones comunes.
+
+Durante la revisión se detectó pérdida de resolución de `lgamma` para formas extremas: una Beta simétrica con formas `1e100` devolvía cero en el centro. Se extendió primero la prueba, que falló con `ValueError not raised` (21 pruebas, un fallo), y luego se añadió un error explícito por resolución logarítmica insuficiente. Ese rojo adicional está en `.venv/issue2-distributions-extreme-red.txt`; no se ocultó ajustando valores esperados.
+
+La suite final aprobó **69 pruebas, 0 fallos y 0 errores**, incluidas las 17 del balance, las 31 determinísticas y las 21 del módulo compartido. También pasaron `pip check` y `git diff --check`. Las medias guardadas y los hashes de tres trayectorias (déficit, equilibrio de 7.300 días y excedente) coincidieron exactamente antes y después de la extracción. Las comprobaciones independientes adicionales se detallan en [distribuciones-compartidas.md](distribuciones-compartidas.md). Estas verificaciones son determinísticas; no se ejecutó la nueva corrida de muestreo pendiente de semilla.
 
 ## Ejemplo reproducible
 

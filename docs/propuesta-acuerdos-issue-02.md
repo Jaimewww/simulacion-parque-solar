@@ -1,6 +1,6 @@
 # Propuesta de acuerdos entre los issues 02 y 04
 
-**Estado: propuesta de Víctor para Ivett (`ivecanahi`), pendiente de envío y aprobación explícita.** No constituye una decisión del equipo, no modifica el trabajo de Ivett y no fija parámetros del experimento. Se prepara a partir de las fórmulas oficiales y de la implementación propuesta en el PR #8; no había acuerdos registrados en los issues 02/04 ni en los comentarios y revisiones consultados de los PR #8/#9.
+**Documento histórico de la propuesta original.** Ivett (`ivecanahi`) [aceptó los cuatro puntos con ajustes](https://github.com/Jaimewww/simulacion-parque-solar/issues/2#issuecomment-7365686805). El texto original se conserva debajo; su estado actualizado, los ajustes y las interfaces definitivas figuran en [distribuciones-compartidas.md](distribuciones-compartidas.md). Víctor [propuso la semilla `20261202` y el orden issue 02 → PR #8](https://github.com/Jaimewww/simulacion-parque-solar/issues/2#issuecomment-7366333777); ambos requieren confirmación. No se presenta esta propuesta histórica como prueba de que esos pendientes estén resueltos.
 
 Ivett, propongo confirmar las siguientes cuatro decisiones para que la referencia determinística y los muestreadores representen exactamente el mismo modelo. Necesito tu respuesta explícita en el issue 02 y después trasladaremos el acuerdo al PR; el silencio no contará como aceptación.
 

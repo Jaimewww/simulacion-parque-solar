@@ -5,29 +5,14 @@ Probabilities, Beta shapes, irradiance and efficiencies are dimensionless.
 Cost rates are in USD/kWh; trajectories reuse solar_sim.balance and return
 daily energies (kWh), accumulated ENS (kWh), an outage flag and costs (USD).
 No function consumes random numbers. Shared numerical interfaces with Issue
-#4 remain subject to the explicit agreement required by Issue #2.
+#4 live in distribuciones, as agreed in Issue #2 comment 7365686805.
 """
 
 from itertools import repeat
-from math import erf, erfc, exp, expm1, fsum, isfinite, isnan, pi, sqrt
-from numbers import Real
+from math import erfc, expm1, fsum, isfinite, sqrt
 
 from . import balance as balance_module
-
-
-def _check_real(name: str, value: float, *, allow_infinity: bool = False) -> None:
-    """Validate a real scalar in its caller's unit; exclude bool and NaN.
-
-    Require finiteness unless allow_infinity (a boolean) is true. Return None.
-    """
-    if isinstance(value, bool) or not isinstance(value, Real):
-        raise ValueError(f"{name} must be a real number")
-    try:
-        valid = not isnan(value) and (allow_infinity or isfinite(value))
-    except OverflowError:
-        valid = False
-    if not valid:
-        raise ValueError(f"{name} must be {'real' if allow_infinity else 'finite'}")
+from .distribuciones import _check_real, beta_mean, standard_normal_cdf, standard_normal_pdf
 
 
 def _check_nonnegative(name: str, value: float) -> None:
@@ -69,19 +54,6 @@ def stationary_weights(
     return cloudy_end_probability / total, clear_end_probability / total
 
 
-def beta_mean(alpha: float, beta: float) -> float:
-    """Return dimensionless alpha/(alpha+beta); finite shapes >1 per model.
-
-    Scaling by the larger shape avoids overflow in the denominator.
-    """
-    for name, value in (("alpha", alpha), ("beta", beta)):
-        _check_real(name, value)
-        if value <= 1:
-            raise ValueError(f"{name} must be greater than 1")
-    scale = max(alpha, beta)
-    return (alpha / scale) / (alpha / scale + beta / scale)
-
-
 def mean_irradiance(
     *, clear_alpha: float, clear_beta: float, cloudy_alpha: float, cloudy_beta: float,
     clear_end_probability: float, cloudy_end_probability: float,
@@ -106,23 +78,6 @@ def deterministic_generation(max_generation_kwh: float, irradiance: float) -> fl
     if not 0 <= irradiance <= 1:
         raise ValueError("irradiance must be in [0, 1]")
     return max_generation_kwh * irradiance
-
-
-def standard_normal_pdf(z: float) -> float:
-    """Return phi(z), dimensionless; real standardized z, including +/-inf."""
-    _check_real("z", z, allow_infinity=True)
-    return exp(-0.5 * z * z) / sqrt(2 * pi)
-
-
-def standard_normal_cdf(z: float) -> float:
-    """Return Phi(z) in [0,1]; dimensionless real z, including +/-inf.
-
-    erfc evaluates the negative tail without subtracting two numbers near 1.
-    """
-    _check_real("z", z, allow_infinity=True)
-    if z < 0:
-        return 0.5 * erfc(-z / sqrt(2))
-    return 0.5 * (1 + erf(z / sqrt(2)))
 
 
 def truncated_normal_mean(

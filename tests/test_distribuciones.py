@@ -124,8 +124,9 @@ class DistributionTests(unittest.TestCase):
                 distributions.beta_pdf(value,2,2)
 
     def test_beta_density_reports_unrepresentable_normalization(self):
-        with self.assertRaisesRegex(ValueError, "precision|finite|represent"):
-            distributions.beta_pdf(.5,1e308,1e308)
+        for shape in (1e100,1e308):
+            with self.subTest(shape=shape), self.assertRaisesRegex(ValueError, "precision|finite|represent"):
+                distributions.beta_pdf(.5,shape,shape)
 
     def test_beta_mean_exact_values_and_large_shapes(self):
         for alpha,beta,_ in INTEGER_CASES:

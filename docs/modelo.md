@@ -149,6 +149,8 @@ Con la configuración sintética de medias del issue 02 (`αd = 4`, `βd = 2`, `
 
 La implementación en `solar_sim.deterministico` evalúa estas expresiones con la biblioteca estándar, reutiliza `solar_sim.balance.balance_trajectory` y reinicia `B₀ = s₀K` en cada llamada. Las unidades, validaciones, ejemplo reproducible, evidencia TDD y acuerdos pendientes del issue 02 se detallan en [`verificacion-deterministica.md`](verificacion-deterministica.md). No consume números pseudoaleatorios ni presupuesto del LCG.
 
+Las funciones canónicas `φ`, `Φ`, la media Beta y su densidad normalizada se implementan una sola vez en `solar_sim.distribuciones`. La densidad interior es `exp[lgamma(α+β)−lgamma(α)−lgamma(β)+(α−1)·ln(x)+(β−1)·ln(1−x)]`, adimensional, con `α,β>1`; se calcula `ln(1−x)` mediante `log1p(−x)` y se devuelve cero fuera de `(0,1)` para argumentos finitos. Las interfaces anteriores de `deterministico` permanecen disponibles. La extracción y separación de responsabilidades están [documentadas con el acuerdo de Ivett](distribuciones-compartidas.md); no se cambia el algoritmo de sus muestreadores ni se implementan aquí pruebas estadísticas del issue 04.
+
 Para el caso de borde `Dₘᵢₙ = 0`, hacer `Dₘₐₓ → ∞` conserva el truncamiento inferior: la media límite es `μ + σ·φ(−μ/σ)/(1−Φ(−μ/σ))`, no necesariamente `μ`. Se aproxima a `μ` cuando la cola bajo cero es despreciable, como en la prueba con `μ/σ = 10`. Con `μ = 0` y `σ = 1 kWh`, el límite es `√(2/π) kWh`. Esta precisión no cambia la ecuación de la Normal truncada ni fija una tolerancia experimental.
 
 La diferencia entre ambos modelos es lo que mide el aporte del estudio: la variabilidad climática y las rachas de baja generación no pueden reproducirse con valores promedio constantes.
