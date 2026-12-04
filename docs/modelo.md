@@ -104,7 +104,7 @@ Eᵣ(K) = Σₜ₌₁ᵀ ENSᵣ,ₜ(K)
 Aᵣ(K) = 1 si Eᵣ(K) > 0;  0 si Eᵣ(K) = 0
 ```
 
-Apagón significa al menos un día con energía no servida en el horizonte de la réplica; no se mide por corte dentro del día. La implementación documenta una tolerancia numérica para no contar falsos déficits por redondeo.
+Apagón significa al menos un día con energía no servida en el horizonte de la réplica; no se mide por corte dentro del día. En `solar_sim.balance`, se cuenta cuando al menos un `ENSₜ` supera estrictamente la tolerancia explícita en kWh. La tolerancia no recorta la ENS ni altera el costo. El valor para el experimento sigue pendiente.
 
 El costo total esperado sobre `n` réplicas y la capacidad óptima:
 
@@ -145,7 +145,13 @@ El modelo determinístico usa `Gₜ = Gdet` y `Dₜ = Ddet` todos los días, con
 Edet(K) = máx[T · (Ddet − Gdet) − ηd · B₀, 0]
 ```
 
-Con la configuración sintética de medias del issue 01 (`αd = 4`, `βd = 2`, `pd = 0,25`; `αn = 2`, `βn = 4`, `pn = 0,50`; `Gₘₐₓ = 180 kWh`; `μ = 100 kWh`, `σ = 10 kWh`, truncada en `[80, 120] kWh`) se obtiene `wd = 2/3`, `wn = 1/3`, `Ī = 5/9`, `Gdet = 100 kWh` y `Ddet = 100 kWh`. Como hay equilibrio entre generación y demanda, el estado de la batería permanece constante y `ENS = 0` durante toda la corrida, con `A = 0`.
+Con la configuración sintética de medias del issue 02 (`αd = 4`, `βd = 2`, `pd = 0,25`; `αn = 2`, `βn = 4`, `pn = 0,50`; `Gₘₐₓ = 180 kWh`; `μ = 100 kWh`, `σ = 10 kWh`, truncada en `[80, 120] kWh`) se obtiene `wd = 2/3`, `wn = 1/3`, `Ī = 5/9`, `Gdet = 100 kWh` y `Ddet = 100 kWh`. Como hay equilibrio entre generación y demanda, el estado de la batería permanece constante y `ENS = 0` durante toda la corrida, con `A = 0`.
+
+La implementación en `solar_sim.deterministico` evalúa estas expresiones con la biblioteca estándar, reutiliza `solar_sim.balance.balance_trajectory` y reinicia `B₀ = s₀K` en cada llamada. Las unidades, validaciones, ejemplo reproducible, evidencia TDD, acuerdos confirmados del issue 02 y verificaciones posteriores del issue 04 se detallan en [`verificacion-deterministica.md`](verificacion-deterministica.md). No consume números pseudoaleatorios ni presupuesto del LCG.
+
+Las funciones canónicas `φ`, `Φ`, la media Beta y su densidad normalizada se implementan una sola vez en `solar_sim.distribuciones`. La densidad interior es `exp[lgamma(α+β)−lgamma(α)−lgamma(β)+(α−1)·ln(x)+(β−1)·ln(1−x)]`, adimensional, con `α,β>1`; se calcula `ln(1−x)` mediante `log1p(−x)` y se devuelve cero fuera de `(0,1)` para argumentos finitos. Las interfaces anteriores de `deterministico` permanecen disponibles. La extracción y separación de responsabilidades están [documentadas con el acuerdo de Ivett](distribuciones-compartidas.md); no se cambia el algoritmo de sus muestreadores ni se implementan aquí pruebas estadísticas del issue 04.
+
+Para el caso de borde `Dₘᵢₙ = 0`, hacer `Dₘₐₓ → ∞` conserva el truncamiento inferior: la media límite es `μ + σ·φ(−μ/σ)/(1−Φ(−μ/σ))`, no necesariamente `μ`. Se aproxima a `μ` cuando la cola bajo cero es despreciable, como en la prueba con `μ/σ = 10`. Con `μ = 0` y `σ = 1 kWh`, el límite es `√(2/π) kWh`. Esta precisión no cambia la ecuación de la Normal truncada ni fija una tolerancia experimental.
 
 La diferencia entre ambos modelos es lo que mide el aporte del estudio: la variabilidad climática y las rachas de baja generación no pueden reproducirse con valores promedio constantes.
 

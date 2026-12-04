@@ -1,0 +1,77 @@
+{
+  "source": "docs/issues/primera-ronda/02-referencia-deterministica.md and docs/informe-referencia.md, equations (13)-(16), Table V",
+  "absolute_test_tolerance": 1e-9,
+  "climate": {
+    "clear_alpha": 4,
+    "clear_beta": 2,
+    "cloudy_alpha": 2,
+    "cloudy_beta": 4,
+    "clear_end_probability": 0.25,
+    "cloudy_end_probability": 0.5
+  },
+  "max_generation_kwh": 180,
+  "demand": {
+    "mean_kwh": 100,
+    "stddev_kwh": 10,
+    "lower_kwh": 80,
+    "upper_kwh": 120
+  },
+  "expected_means": {
+    "clear_weight": 0.6666666666666666,
+    "cloudy_weight": 0.3333333333333333,
+    "clear_beta_mean": 0.6666666666666666,
+    "cloudy_beta_mean": 0.3333333333333333,
+    "irradiance": 0.5555555555555556,
+    "generation_kwh": 100,
+    "demand_kwh": 100
+  },
+  "battery": {
+    "capacity_kwh": 100,
+    "initial_charge_fraction": 0.5,
+    "charge_efficiency": 0.9,
+    "discharge_efficiency": 0.8,
+    "investment_usd_per_kwh": 100,
+    "penalty_usd_per_kwh": 200
+  },
+  "deficit": {
+    "horizon_days": 3,
+    "generation_kwh": 80,
+    "demand_kwh": 100,
+    "expected": {
+      "battery_delivered_kwh": [20, 20, 0],
+      "end_charge_kwh": [25, 0, 0],
+      "unserved_kwh": [0, 0, 20],
+      "total_unserved_kwh": 20
+    }
+  },
+  "equilibrium": {
+    "horizon_days": 7300,
+    "expected_charge_kwh": 50,
+    "expected_unserved_kwh": 0,
+    "expected_outage": false
+  },
+  "asymmetric_demand": {
+    "source": "Synthetic verification: 100 + 10 * integral(z*exp(-z^2/2), -1, 2) / integral(exp(-z^2/2), -1, 2); independently evaluated by a 65-digit Decimal power series (250 terms) and composite Simpson quadrature (20000 panels)",
+    "mean_kwh": 100,
+    "stddev_kwh": 10,
+    "lower_kwh": 90,
+    "upper_kwh": 120,
+    "expected_mean_kwh": 102.29637179091329
+  },
+  "positive_tail_demand": {
+    "source": "Synthetic numerical verification: independent composite Simpson quadrature, 20000 panels on [8,9]",
+    "mean_kwh": 0,
+    "stddev_kwh": 1,
+    "lower_kwh": 8,
+    "upper_kwh": 9,
+    "expected_mean_kwh": 8.121188992979796
+  },
+  "effectively_untruncated_demand": {
+    "source": "Issue #2 edge: lower boundary is ten standard deviations below the original mean; upper boundary is ninety above it. The mean shift is below 1e-9 kWh",
+    "mean_kwh": 100,
+    "stddev_kwh": 10,
+    "lower_kwh": 0,
+    "upper_kwh": 1000,
+    "expected_mean_kwh": 100
+  }
+}
