@@ -89,7 +89,9 @@ def cargar_configuracion(ruta):
     ruta = Path(ruta)
     try:
         with ruta.open(encoding="utf-8") as archivo:
-            configuracion = json.load(archivo)
+            configuracion = json.load(
+                archivo, object_pairs_hook=_objeto_sin_claves_duplicadas
+            )
     except json.JSONDecodeError as error:
         raise ErrorConfiguracion(
             str(ruta), f"JSON inválido en línea {error.lineno}, columna {error.colno}"
@@ -114,7 +116,7 @@ def validar_configuracion(configuracion):
         raise ErrorConfiguracion("tipo", "campo obligatorio")
 
     tipo = configuracion["tipo"]
-    if tipo not in {"prueba", "experimento"}:
+    if not isinstance(tipo, str) or tipo not in {"prueba", "experimento"}:
         raise ErrorConfiguracion("tipo", "valor no admitido", "prueba o experimento")
 
     _validar_campos(
@@ -287,11 +289,23 @@ def _es_pendiente(valor, campo, permite_pendientes):
 
 
 def _es_numero(valor):
-    return (
-        not isinstance(valor, bool)
-        and isinstance(valor, (int, float))
-        and math.isfinite(valor)
-    )
+    if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+        return False
+    try:
+        return math.isfinite(valor)
+    except (TypeError, OverflowError):
+        return False
+
+
+def _objeto_sin_claves_duplicadas(pares):
+    """Construye un objeto JSON y rechaza claves repetidas en cualquier nivel."""
+
+    objeto = {}
+    for clave, valor in pares:
+        if clave in objeto:
+            raise ErrorConfiguracion(clave, "clave JSON duplicada")
+        objeto[clave] = valor
+    return objeto
 
 
 def _validar_campos(objeto, obligatorios, conocidos, prefijo=""):

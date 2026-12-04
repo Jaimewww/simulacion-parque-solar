@@ -1,4 +1,5 @@
 import copy
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -31,6 +32,13 @@ class ConfiguracionTests(unittest.TestCase):
         self.assertEqual(configuracion["g_max"], 200)
         self.assertEqual(configuracion["c_k"], 100)
         self.assertEqual(configuracion["c_ens"], 200)
+
+    def test_semilla_de_verificacion_usa_el_valor_confirmado(self):
+        self.assertEqual(self.configuracion["semilla"], 20261202)
+        self.assertEqual(
+            self.configuracion["procedencia"]["semilla"]["estado"],
+            "vigente",
+        )
 
     def test_tc02_rechaza_eficiencia_de_carga_mayor_que_uno(self):
         configuracion = copy.deepcopy(self.configuracion)
@@ -113,6 +121,53 @@ class ConfiguracionTests(unittest.TestCase):
             validar_configuracion(configuracion)
 
         self.assertEqual(contexto.exception.campo, "campo_desconocido")
+
+
+    def test_rechaza_clave_json_duplicada_en_raiz(self):
+        contenido = RUTA_PRUEBA.read_text(encoding="utf-8")
+        contenido = contenido.replace(
+            '"eta_c": 0.9,', '"eta_c": 0.9, "eta_c": 0.95,', 1
+        )
+
+        with tempfile.TemporaryDirectory() as directorio:
+            ruta = Path(directorio) / "duplicado.json"
+            ruta.write_text(contenido, encoding="utf-8")
+            with self.assertRaises(ErrorConfiguracion) as contexto:
+                cargar_configuracion(ruta)
+
+        self.assertEqual(contexto.exception.campo, "eta_c")
+
+    def test_rechaza_clave_json_duplicada_en_objeto_anidado(self):
+        contenido = RUTA_PRUEBA.read_text(encoding="utf-8")
+        contenido = contenido.replace(
+            '"alpha": 4,', '"alpha": 4, "alpha": 5,', 1
+        )
+
+        with tempfile.TemporaryDirectory() as directorio:
+            ruta = Path(directorio) / "duplicado_anidado.json"
+            ruta.write_text(contenido, encoding="utf-8")
+            with self.assertRaises(ErrorConfiguracion) as contexto:
+                cargar_configuracion(ruta)
+
+        self.assertEqual(contexto.exception.campo, "alpha")
+
+    def test_rechaza_tipo_con_estructura_invalida(self):
+        configuracion = copy.deepcopy(self.configuracion)
+        configuracion["tipo"] = []
+
+        with self.assertRaises(ErrorConfiguracion) as contexto:
+            validar_configuracion(configuracion)
+
+        self.assertEqual(contexto.exception.campo, "tipo")
+
+    def test_rechaza_numero_demasiado_grande(self):
+        configuracion = copy.deepcopy(self.configuracion)
+        configuracion["g_max"] = 10**1000
+
+        with self.assertRaises(ErrorConfiguracion) as contexto:
+            validar_configuracion(configuracion)
+
+        self.assertEqual(contexto.exception.campo, "g_max")
 
 
 if __name__ == "__main__":

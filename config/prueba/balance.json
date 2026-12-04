@@ -25,6 +25,7 @@
   "d_min": 80,
   "d_max": 120,
   "replicas": 1,
+  "semilla": 20261202,
   "procedencia": {
     "horizonte_dias": {
       "fuente": "Trayectoria sintética de la Tabla III",
@@ -138,6 +139,12 @@
       "fuente": "Convención de verificación del proyecto",
       "unidad": "adimensional",
       "justificacion": "Una réplica basta para cargar y validar esta configuración sintética.",
+      "estado": "vigente"
+    },
+    "semilla": {
+      "fuente": "Confirmación de Ivett para pruebas, transmitida por Doménica",
+      "unidad": "adimensional",
+      "justificacion": "La semilla 20261202 reproduce las pruebas; no es la semilla maestra del experimento.",
       "estado": "vigente"
     }
   }

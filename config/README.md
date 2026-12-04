@@ -19,7 +19,7 @@ Mezclar ambas es el error más caro de este proyecto: un valor de prueba en un e
 
 ## Esquema, carga y ejecución
 
-Los archivos son JSON plano, sin comentarios y sin dependencias externas de lectura. El cargador está en `src/solar_sim/configuracion.py` y no aplica defaults: todo campo faltante o desconocido produce `ErrorConfiguracion` con el atributo `campo`. Cuando corresponde, también expone `rango`.
+Los archivos son JSON plano, sin comentarios y sin dependencias externas de lectura. El cargador está en `src/solar_sim/configuracion.py` y no aplica defaults: todo campo faltante o desconocido produce `ErrorConfiguracion` con el atributo `campo`. Cuando corresponde, también expone `rango`. Las claves duplicadas se rechazan en cualquier nivel del JSON para evitar que un valor sustituya silenciosamente a otro; las estructuras inválidas y los números no representables también se informan mediante `ErrorConfiguracion`.
 
 | Campo | Contenido y validación |
 | --- | --- |
@@ -56,7 +56,9 @@ validar_para_ejecucion(configuracion)
 
 La semilla maestra es un entero explícito: el cargador no genera una ni sustituye una semilla ausente. El contrato compartido con el issue 04 es que cada réplica recibe un tramo no solapado del LCG, obtenido por avance de estado, con consumo auditado y presupuesto propio. Exceder ese presupuesto es un error; los tramos no solapados no se declaran independientes solo por no compartir índices. Si se usa PCG64, los flujos por réplica se crean con `SeedSequence.spawn`.
 
-La semilla numérica del piloto y el presupuesto de cada tramo siguen pendientes. La confirmación explícita de esta interfaz con Ivett queda como revisión de cierre del issue 03; la documentación reproduce el contrato ya publicado en el issue 04 y no fija una decisión numérica unilateral.
+Ivett (`ivecanahi`) [confirmó en el issue 02](https://github.com/Jaimewww/simulacion-parque-solar/issues/2#issuecomment-7378839787) la semilla `20261202` **exclusivamente para los cuatro contrastes de muestreadores**, junto con el uso de `SeedSequence.spawn` para PCG64 y la separación entre ese contraste y la referencia determinística. Esa semilla no es la semilla maestra del experimento y no se copia al piloto. Los antecedentes y alcances están en [`../docs/distribuciones-compartidas.md`](../docs/distribuciones-compartidas.md).
+
+Para el issue 03, Doménica transmitió la respuesta de Ivett: **«Sí, entero obligatorio. Usa esa semilla para pruebas, no pasa nada»**. Ese «sí» respondió a la interfaz descrita arriba y autoriza incorporar `20261202` únicamente a `config/prueba/balance.json`. La semilla numérica del piloto y el presupuesto de cada tramo del experimento siguen pendientes; la plantilla experimental conserva sus marcadores `pendiente`.
 
 ## Diccionario de datos
 
@@ -80,6 +82,7 @@ La semilla numérica del piloto y el presupuesto de cada tramo siguen pendientes
 | Desviación de demanda | `σ` | kWh | `> 0`; configuración de medias `10` | Caso 3, sintético | Permite verificar la Normal truncada | `vigente` |
 | Límites de truncamiento de demanda | `Dₘᵢₙ`, `Dₘₐₓ` | kWh | `0 ≤ Dₘᵢₙ < Dₘₐₓ`; configuración de medias `[80, 120]` | Caso 3, sintético | Dan un truncamiento simétrico con media conocida | `vigente` |
 | Semilla maestra | — | entero | Pendiente | Issue 03 (reproducibilidad) | Debe registrarse para reproducir cada corrida | `pendiente` |
+| Semilla de verificación | — | entero | `20261202` | Confirmación de Ivett transmitida por Doménica | Reproduce las pruebas; no se usa como semilla maestra del experimento | `vigente` |
 | Número de réplicas | `n` | adimensional | 1 en pruebas; `10.001` en la corrida de precisión | [`../docs/modelo.md`](../docs/modelo.md) | Una réplica verifica el piloto; la cota define la precisión planificada | `vigente` |
 | Constantes del LCG | `m`, `a`, `c` | adimensional | `2³²`, `1.664.525`, `1.013.904.223` | Configuración didáctica del modelo | Fijan la recurrencia que debe reproducir el generador | `vigente` |
 | Tolerancia de prueba | — | unidad de la magnitud | `1e-9` absoluta | Criterio de verificación | Compara cálculos determinísticos con resultados manuales | `vigente` |
