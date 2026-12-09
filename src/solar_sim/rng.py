@@ -142,10 +142,15 @@ def flujos_pcg64(semilla: int, n_replicas: int):
     """Crea flujos PCG64 independientes por replica via `SeedSequence.spawn`.
 
     Devuelve una lista de `numpy.random.Generator`, uno por replica.
+    Las semillas negativas usan su magnitud en una rama separada; las
+    no negativas conservan sus flujos originales.
     """
     import numpy as np
 
-    secuencia = np.random.SeedSequence(semilla)
+    if semilla < 0:
+        secuencia = np.random.SeedSequence(-semilla, spawn_key=(1,))
+    else:
+        secuencia = np.random.SeedSequence(semilla)
     hijos = secuencia.spawn(n_replicas)
     return [np.random.Generator(np.random.PCG64(hijo)) for hijo in hijos]
 

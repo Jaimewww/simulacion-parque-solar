@@ -39,7 +39,16 @@ def longitud_racha(p: float, u: float) -> int:
         return 1
     if not 0.0 <= u < 1.0:
         raise ValueError("u debe estar en [0, 1)")
-    return 1 + math.floor(math.log(1.0 - u) / math.log(1.0 - p))
+    log_u = -math.log1p(-u)
+    log_p = -math.log1p(-p)
+    cociente = log_u / log_p
+    if math.isfinite(cociente):
+        return 1 + math.floor(cociente)
+
+    # Para p subnormal, el cociente puede desbordar un float, pero no un int.
+    num_u, den_u = log_u.as_integer_ratio()
+    num_p, den_p = log_p.as_integer_ratio()
+    return 1 + (num_u * den_p) // (den_u * num_p)
 
 
 def muestrear_racha(p: float, fuente: Fuente) -> int:

@@ -36,6 +36,12 @@ class TestTransformadaInversa(unittest.TestCase):
         # p=0,25, U=0,50 -> L=3
         self.assertEqual(muestreo.longitud_racha(p=0.25, u=0.50), 3)
 
+    def test_probabilidades_muy_pequenas(self):
+        self.assertEqual(muestreo.longitud_racha(1e-18, 1e-18), 2)
+        longitud = muestreo.longitud_racha(math.ulp(0.0), 0.5)
+        self.assertIsInstance(longitud, int)
+        self.assertGreater(longitud, 1 << 1024)
+
     def test_muestrear_racha_consume_una_uniforme(self):
         fuente = fuente_lista([0.90])
         self.assertEqual(muestreo.muestrear_racha(p=0.50, fuente=fuente), 4)

@@ -151,6 +151,28 @@ class TestContrastePCG64(unittest.TestCase):
         self.assertNotEqual(muestras[0], muestras[1])
         self.assertNotEqual(muestras[1], muestras[2])
 
+    def test_semilla_negativa_reproducible_y_separada(self):
+        def muestras(semilla):
+            flujos = rng.flujos_pcg64(semilla, n_replicas=2)
+            return [flujo.random(8).tolist() for flujo in flujos]
+
+        negativas = muestras(-1)
+        self.assertEqual(len(negativas), 2)
+        self.assertEqual(negativas, muestras(-1))
+        self.assertNotEqual(negativas[0], negativas[1])
+        self.assertNotEqual(negativas, muestras(1))
+
+    def test_semilla_no_negativa_conserva_secuencia_numpy(self):
+        import numpy as np
+
+        hijos = np.random.SeedSequence(2024).spawn(2)
+        esperados = [np.random.Generator(np.random.PCG64(hijo)) for hijo in hijos]
+        observados = rng.flujos_pcg64(2024, n_replicas=2)
+        self.assertEqual(
+            [flujo.random(8).tolist() for flujo in observados],
+            [flujo.random(8).tolist() for flujo in esperados],
+        )
+
     def test_contraste_reporta_diferencias(self):
         reporte = rng.contraste_pcg64(semilla=2024, n_muestras=20_000)
         self.assertIn("lcg", reporte)
