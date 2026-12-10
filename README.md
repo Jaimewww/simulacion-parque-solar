@@ -2,7 +2,7 @@
 
 Simulación Monte Carlo en Python para dimensionar la capacidad de almacenamiento de un parque solar que abastece a una planta industrial. El repositorio documenta casos sintéticos de verificación; no contiene datos reales de la planta, configuración definitiva ni resultados experimentales.
 
-**Estado actual: balance diario, referencia determinística y módulo matemático compartido implementados.** El balance del PR #6 está integrado en `main`. Ivett confirmó los acuerdos del issue 02, incluida la semilla `20261202` exclusivamente para el contraste estadístico y el orden de integración PR #10 → PR #8. El PR #10 está preparado para revisión; la adaptación de los muestreadores y sus verificaciones posteriores corresponden al issue 04. Ver [verificación](docs/verificacion-deterministica.md) e [interfaces y acuerdos](docs/distribuciones-compartidas.md). Todavía no hay una ejecución Monte Carlo, configuración final ni resultados experimentales.
+**Estado actual:** el simulador incluye el balance diario, la referencia determinística, el piloto con LCG y la corrida de precisión con PCG64. Las ejecuciones de verificación usan únicamente datos sintéticos. El estudio experimental todavía no se ha ejecutado: espera la aprobación de los parámetros del caso industrial.
 
 ## Ruta rápida
 
@@ -24,18 +24,62 @@ La referencia se importa desde `solar_sim.deterministico`: calcula proporciones 
 
 Las funciones canónicas `standard_normal_pdf`, `standard_normal_cdf`, `beta_mean` y `beta_pdf` se importan desde `solar_sim.distribuciones`, un módulo neutral sin generadores ni dependencias externas. Los tres nombres que ya exponía `deterministico` siguen disponibles como importaciones de esas mismas funciones.
 
+## Ejecutar el estudio
+
+Ejecuta primero la suite de la ruta rápida: valida los costos de USD 20.000 y USD 14.000 en los casos manuales, además de la ENS determinística de 20 kWh. Usa un directorio nuevo para cada corrida; el programa no sobrescribe informes previos.
+
+### Verificación sintética reproducible
+
+Desde la raíz, con el paquete instalado, deriva una configuración de prueba de 7.300 días. No la uses como entrada experimental.
+
+```bash
+mkdir -p results
+python - <<'PY'
+import json
+from pathlib import Path
+
+config = json.loads(Path('config/prueba/balance.json').read_text(encoding='utf-8'))
+config.update(horizonte_dias=7300, replicas=4)
+config['procedencia']['horizonte_dias']['justificacion'] = 'Horizonte completo de la prueba sintética.'
+config['procedencia']['replicas']['justificacion'] = 'Verificación sintética del modo PCG64; no estima la precisión del estudio.'
+Path('results/verificacion-estudio.json').write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding='utf-8')
+PY
+python -m solar_sim pilot --config results/verificacion-estudio.json --output results/verificacion-lcg
+python -m solar_sim precision --config results/verificacion-estudio.json --output results/verificacion-pcg64 --replica-limit 2
+```
+
+### Estudio con parámetros aprobados
+
+Parte de `config/experimento/piloto.json`, registra parámetros y procedencia aprobados y conserva la entrada que realmente usaste. El horizonte experimental es de 7.300 días y `malla_k` debe registrar los cinco puntos calculados: `0`, `0,5Kref`, `Kref`, `1,5Kref` y `2Kref` (escala `Ddet` si `Kref = 0`). Si los puntos no coinciden, el programa indica la malla calculada sin ejecutar la simulación. La plantilla con entradas pendientes no es ejecutable.
+
+```bash
+python -m solar_sim pilot --config config/experimento/caso-aprobado.json --output results/piloto
+python -m solar_sim precision --config config/experimento/caso-aprobado.json --output results/precision
+```
+
+El piloto prueba una sola trayectoria LCG y su repetibilidad. La precisión usa PCG64 con un flujo por réplica. Configura al menos **10.001 réplicas** para que la cota conservadora sea estrictamente menor a `0,005`. Si el tiempo obliga a reducir el número, registra `--replica-limit`, `n` efectivo y la cota alcanzada. Los dos modelos se evalúan sobre la misma malla final. Si el mínimo sigue en el extremo superior cuando se agota la ampliación, no se reporta un óptimo.
+
+| Archivo | Contenido |
+| --- | --- |
+| `capacidades.csv` | ENS y costos de ambos modelos, `p̂`, error estándar, cota conservadora, réplicas y capacidad seleccionada |
+| `ens.svg`, `costo.svg` | Curvas comparativas por capacidad |
+| `resumen.json` | Comando, generador, semilla, horizonte, tiempo, réplicas efectivas y capacidad seleccionada |
+| `configuracion.json` | Copia de los parámetros y su procedencia |
+
+Para reproducir el estudio registra también el commit (`git rev-parse HEAD`). Las conclusiones aplican solo al escenario documentado y a la malla evaluada. El paso diario no identifica cortes intradiarios y el costo excluye descuento financiero, reposición y degradación.
+
 ## Qué incluye el repositorio
 
 | Ruta | Contenido | Estado |
 | --- | --- | --- |
-| `src/solar_sim/` | Paquete Python de la simulación | Balance y referencia determinística disponibles |
+| `src/solar_sim/` | Paquete Python de la simulación | Balance, referencia, piloto, precisión y exportación |
 | `tests/` | Datos de verificación y pruebas `unittest` | Tablas III–V y TC-01–TC-07 determinísticos cubiertos |
 | `config/` | Configuración declarativa y diccionario de datos | Convenciones definidas en [`config/README.md`](config/README.md); sin configuración final |
 | `docs/` | Modelo, roadmap, issues y reporte de referencia | En revisión |
 | `results/` | Artefactos de ejecuciones | Se ignora por Git; nada de resultados versionado |
 | `pyproject.toml` | Instalación editable con setuptools | Listo |
 
-Requisitos: **Python 3.10 o superior**. El paquete se instala en modo editable con **setuptools** y **no declara dependencias de ejecución** mientras no se implementen módulos que las necesiten (NumPy y Matplotlib se incorporan recién cuando el código las use). Las pruebas usan `unittest` de la biblioteca estándar.
+Requisitos: **Python 3.10 o superior** y **NumPy 1.24 o superior** para PCG64. El paquete se instala en modo editable con **setuptools**. Las pruebas usan `unittest` y las gráficas SVG no requieren Matplotlib.
 
 ## Documentos clave
 
@@ -63,11 +107,11 @@ El repo se trabaja con un issue y una rama por tarea. Cada pull request incluye 
 ## Reglas que no se negocian
 
 - **Sin parámetros inventados.** Todo parámetro sale de una fuente declarada o de un supuesto sintético explícito; la procedencia se registra en [`config/README.md`](config/README.md).
-- **Sin resultados definitivos.** No hay corrida final, ni capacidad óptima, ni tablas de resultados todavía.
+- **Sin resultados definitivos.** Las salidas sintéticas no establecen la capacidad óptima del caso industrial.
 - **Sin datos privados.** El repositorio público no contiene datos de la planta, documentos compartidos internos ni PDFs de terceros.
 - **Unidades explícitas.** Energía en kWh, costos en USD y costos unitarios en USD/kWh; toda magnitud publicada lleva unidad.
 - **Verificación antes de experimentar.** Los casos manuales de las Tablas III, IV y V se reproducen con pruebas automáticas antes de ejecutar simulaciones experimentales.
 
 ## Siguiente paso
 
-Revisá el [issue #1: balance diario](https://github.com/Jaimewww/simulacion-parque-solar/issues/1) con la [especificación versionada](docs/issues/primera-ronda/01-balance-diario.md). La referencia determinística del [issue #2](https://github.com/Jaimewww/simulacion-parque-solar/issues/2) reutiliza este balance.
+Una vez aprobados los parámetros, ejecuta el piloto y registra sus resultados y el comando en el [issue #5](https://github.com/Jaimewww/simulacion-parque-solar/issues/5) antes de programar la corrida de precisión.
