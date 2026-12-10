@@ -3,7 +3,12 @@
 from dataclasses import dataclass
 from typing import Literal
 
+from .configuracion import ErrorConfiguracion, validar_para_ejecucion
 from .distribuciones import _check_real
+from .muestreo import (
+    Fuente, muestrear_beta, muestrear_normal_truncada_propuestas, muestrear_racha,
+    propuesta_box_muller,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,3 +53,36 @@ class Trajectory:
             tuple(day.generation_kwh for day in self.days),
             tuple(day.demand_kwh for day in self.days),
         )
+
+
+def generate_trajectory(config: dict, uniform: Fuente) -> Trajectory:
+    """Generate one complete replica with an injected open-interval uniform source.
+
+    Weather controls spell length and irradiance only. Every day samples demand
+    from the same truncated Normal, regardless of the active regime.
+    """
+    validar_para_ejecucion(config)
+    if "clima_inicial" not in config:
+        raise ErrorConfiguracion("clima_inicial", "se requiere para generar una trayectoria")
+
+    horizon = config["horizonte_dias"]
+    regime = config["clima_inicial"]
+    regimes = config["regimenes"]
+    max_generation = config["g_max"]
+    mean_demand, std_demand = config["mu"], config["sigma"]
+    min_demand, max_demand = config["d_min"], config["d_max"]
+
+    def propose_demand() -> float:
+        return propuesta_box_muller(uniform, mean_demand, std_demand)
+
+    days: list[ScenarioDay] = []
+    while len(days) < horizon:
+        shapes = regimes[regime]
+        # Cap iteration at the horizon even if the sampled spell is enormous.
+        remaining = min(horizon - len(days), muestrear_racha(shapes["p"], uniform))
+        for _ in range(remaining):
+            irradiance = muestrear_beta(shapes["alpha"], shapes["beta"], uniform)
+            demand, _ = muestrear_normal_truncada_propuestas(min_demand, max_demand, propose_demand)
+            days.append(ScenarioDay(len(days) + 1, regime, irradiance, max_generation * irradiance, demand))
+        regime = "nublado" if regime == "despejado" else "despejado"
+    return Trajectory(tuple(days))

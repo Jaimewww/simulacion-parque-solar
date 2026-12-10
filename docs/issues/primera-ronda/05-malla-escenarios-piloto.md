@@ -16,6 +16,8 @@ Una réplica genera una única trayectoria de clima y demanda y la reutiliza par
 
 **Fuera de alcance:** la corrida de precisión de 10.001 réplicas, el informe final, las conclusiones y cualquier afirmación sobre la capacidad óptima definitiva.
 
+`generate_trajectory` toma el clima inicial del JSON, alterna rachas y aplica los mismos muestreadores con la fuente uniforme que se le pase. `preliminary_grid` devuelve cinco capacidades: 0, 0,5, 1, 1,5 y 2 veces `Kref`; si el déficit medio nublado es cero, la escala es `Ddet`. `run_monte_carlo` avisa si gana el borde superior. `run_with_expanding_grid` puede ampliar ese borde conservando los puntos previos: su fábrica debe volver a emitir las mismas réplicas, en el mismo orden, en cada evaluación.
+
 ## Entregables
 
 | Ruta | Contenido |
