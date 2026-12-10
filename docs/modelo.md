@@ -105,7 +105,7 @@ La energía no servida acumulada de una réplica y el indicador de apagón son:
 
 ```text
 Eᵣ(K) = Σₜ₌₁ᵀ ENSᵣ,ₜ(K)
-Aᵣ(K) = 1 si Eᵣ(K) > 0;  0 si Eᵣ(K) = 0
+Aᵣ(K) = 1 si existe un día t con ENSᵣ,ₜ(K) > ε; 0 en caso contrario
 ```
 
 Apagón significa al menos un día con energía no servida en el horizonte de la réplica; no se mide por corte dentro del día. En `solar_sim.balance`, se cuenta cuando al menos un `ENSₜ` supera estrictamente la tolerancia explícita en kWh. La tolerancia no recorta la ENS ni altera el costo. El valor para el experimento sigue pendiente.

@@ -7,6 +7,7 @@ La carga admite valores ``"pendiente"`` únicamente en plantillas de tipo
 
 import json
 import math
+from fractions import Fraction
 from pathlib import Path
 
 
@@ -31,7 +32,8 @@ CAMPOS_BASE = {
     "replicas",
     "procedencia",
 }
-CAMPOS_CONOCIDOS = CAMPOS_BASE | {"semilla"}
+CAMPOS_EXPERIMENTO = {"semilla", "clima_inicial", "tolerancia"}
+CAMPOS_CONOCIDOS = CAMPOS_BASE | CAMPOS_EXPERIMENTO
 CAMPOS_PROCEDENCIA = {"fuente", "unidad", "justificacion", "estado"}
 RUTAS_REGIMENES = tuple(
     f"regimenes.{regimen}.{parametro}"
@@ -121,7 +123,7 @@ def validar_configuracion(configuracion):
 
     _validar_campos(
         configuracion,
-        obligatorios=CAMPOS_BASE | ({"semilla"} if tipo == "experimento" else set()),
+        obligatorios=CAMPOS_BASE | (CAMPOS_EXPERIMENTO if tipo == "experimento" else set()),
         conocidos=CAMPOS_CONOCIDOS,
     )
 
@@ -172,6 +174,14 @@ def _validar_parametros(configuracion, permite_pendientes):
     if "semilla" in configuracion:
         _validar_entero(configuracion, "semilla", permite_pendientes, lambda x: True, "entero")
 
+    if "clima_inicial" in configuracion:
+        clima = configuracion["clima_inicial"]
+        if not _es_pendiente(clima, "clima_inicial", permite_pendientes):
+            if not isinstance(clima, str) or clima not in ("despejado", "nublado"):
+                raise ErrorConfiguracion("clima_inicial", "régimen no admitido", "despejado o nublado")
+    if "tolerancia" in configuracion:
+        _validar_numero(configuracion, "tolerancia", permite_pendientes, lambda x: x >= 0, ">= 0 kWh")
+
     d_min = configuracion["d_min"]
     d_max = configuracion["d_max"]
     if d_min != PENDIENTE and d_max != PENDIENTE and d_min >= d_max:
@@ -219,6 +229,16 @@ def _validar_regimenes(configuracion, permite_pendientes):
         for parametro in ("alpha", "beta"):
             _validar_numero(regimen, parametro, permite_pendientes, lambda x: x > 1, "> 1", prefijo=ruta)
         _validar_numero(regimen, "p", permite_pendientes, lambda x: 0 < x <= 1, "0 < p <= 1", prefijo=ruta)
+
+    ad, bd, an, bn = (
+        regimenes[nombre][parametro]
+        for nombre in ("despejado", "nublado")
+        for parametro in ("alpha", "beta")
+    )
+    # Comparing alpha / beta is equivalent to comparing Beta means and avoids
+    # overflow or rounding to a tie at extreme (but finite) shape parameters.
+    if PENDIENTE not in (ad, bd, an, bn) and Fraction(an) / Fraction(bn) >= Fraction(ad) / Fraction(bd):
+        raise ErrorConfiguracion("regimenes.nublado", "su media Beta debe ser menor que la despejada")
 
 
 def _validar_procedencia(configuracion, permite_pendientes):
@@ -316,10 +336,7 @@ def _validar_campos(objeto, obligatorios, conocidos, prefijo=""):
 
 
 def _rutas_presentes(configuracion):
-    rutas = list(RUTAS_PARAMETROS)
-    if "semilla" in configuracion:
-        rutas.append("semilla")
-    return tuple(rutas)
+    return (*RUTAS_PARAMETROS, *(campo for campo in sorted(CAMPOS_EXPERIMENTO) if campo in configuracion))
 
 
 def _obtener_ruta(configuracion, ruta):

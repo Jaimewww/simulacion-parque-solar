@@ -26,7 +26,21 @@
   "d_max": "pendiente",
   "semilla": "pendiente",
   "replicas": "pendiente",
+  "clima_inicial": "pendiente",
+  "tolerancia": "pendiente",
   "procedencia": {
+    "clima_inicial": {
+      "fuente": "Pendiente de aprobación experimental",
+      "unidad": "categoría",
+      "justificacion": "Debe declararse el régimen de inicio para reproducir la trayectoria.",
+      "estado": "pendiente"
+    },
+    "tolerancia": {
+      "fuente": "Pendiente de aprobación experimental",
+      "unidad": "kWh",
+      "justificacion": "El umbral solo se aplica al indicador de apagón por réplica.",
+      "estado": "pendiente"
+    },
     "horizonte_dias": {
       "fuente": "Pendiente de aprobación experimental",
       "unidad": "días",

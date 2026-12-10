@@ -26,7 +26,21 @@
   "d_max": 120,
   "replicas": 1,
   "semilla": 20261202,
+  "clima_inicial": "despejado",
+  "tolerancia": 0,
   "procedencia": {
+    "clima_inicial": {
+      "fuente": "Supuesto sintético de verificación",
+      "unidad": "categoría",
+      "justificacion": "Inicio despejado reproducible para pruebas; no es un supuesto experimental aprobado.",
+      "estado": "vigente"
+    },
+    "tolerancia": {
+      "fuente": "Supuesto sintético de verificación",
+      "unidad": "kWh",
+      "justificacion": "Cualquier ENS diaria positiva cuenta como apagón en esta configuración de prueba.",
+      "estado": "vigente"
+    },
     "horizonte_dias": {
       "fuente": "Trayectoria sintética de la Tabla III",
       "unidad": "días",
