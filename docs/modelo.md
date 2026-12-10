@@ -264,7 +264,7 @@ p̂(K) = (1/n) Σᵣ₌₁ⁿ Aᵣ(K)
 SE(p̂) = √[p(1 − p)/n]
 ```
 
-Con el caso conservador `p = 0,5` y error estándar menor a `0,005`, `n > 0,25/0,005² = 10.000`, por lo que se requieren `n = 10.001` réplicas. Si el LCG no soporta ese presupuesto de secuencia o no alcanza la calidad necesaria, la corrida de precisión se ejecuta con PCG64 y flujos separados por réplica, declarándolo en el informe.
+Con el caso conservador `p = 0,5` y error estándar menor a `0,005`, `n > 0,25/0,005² = 10.000`, por lo que se requieren `n = 10.001` réplicas. El piloto usa el LCG en una única réplica de 7.300 días y audita su consumo y repetibilidad. La corrida de precisión usa PCG64 con `SeedSequence.spawn`, un flujo por réplica. Si el tiempo disponible obliga a reducir la corrida, se documentan el número efectivo de réplicas, la proporción con apagón y la cota conservadora `0,5/√n`; no se afirma que se alcanzó `SE < 0,005` si la cota no satisface ese umbral.
 
 El error estándar puede estimarse sustituyendo `p` por `p̂`, bajo la hipótesis de réplicas independientes. El piloto de una réplica no permite estimar incertidumbre entre réplicas; la implementación del issue 05 lo representa con error estándar ausente. Un valor estimado cero en los extremos `p̂ = 0` o `1` tampoco demuestra ausencia de incertidumbre.
 
