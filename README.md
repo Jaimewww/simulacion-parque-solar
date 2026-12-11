@@ -2,7 +2,7 @@
 
 Simulación Monte Carlo en Python para dimensionar la capacidad de almacenamiento de un parque solar que abastece a una planta industrial. El repositorio documenta casos sintéticos de verificación; no contiene datos reales de la planta, configuración definitiva ni resultados experimentales.
 
-**Estado actual:** el simulador incluye el balance diario, la referencia determinística, el piloto con LCG y la corrida de precisión con PCG64. Las ejecuciones de verificación usan únicamente datos sintéticos. El estudio experimental todavía no se ha ejecutado: espera la aprobación de los parámetros del caso industrial.
+**Estado actual:** el simulador incluye el balance diario, la referencia determinística, el piloto con LCG y la corrida de precisión con PCG64. Las ejecuciones de verificación usan únicamente datos sintéticos. El escenario sintético base ya tiene una configuración aprobada, pero aún no se ha ejecutado como estudio. No representa mediciones de una planta real.
 
 ## Ruta rápida
 
@@ -50,21 +50,23 @@ python -m solar_sim precision --config results/verificacion-estudio.json --outpu
 
 ### Estudio con parámetros aprobados
 
-Parte de `config/experimento/piloto.json`, registra parámetros y procedencia aprobados y conserva la entrada que realmente usaste. El horizonte experimental es de 7.300 días y `malla_k` debe registrar los cinco puntos calculados: `0`, `0,5Kref`, `Kref`, `1,5Kref` y `2Kref` (escala `Ddet` si `Kref = 0`). Si los puntos no coinciden, el programa indica la malla calculada sin ejecutar la simulación. La plantilla con entradas pendientes no es ejecutable.
+La entrada aprobada está en [`config/experimento/escenario-sintetico-base.json`](config/experimento/escenario-sintetico-base.json). Sus valores son supuestos del escenario sintético o derivados de la metodología, no datos de una planta. Conserva una copia de la entrada realmente usada. `config/experimento/piloto.json` sigue disponible como plantilla para otros estudios. El horizonte experimental es de 7.300 días y `malla_k` debe registrar los cinco puntos calculados: `0`, `0,5Kref`, `Kref`, `1,5Kref` y `2Kref` (escala `Ddet` si `Kref = 0`). Si los puntos no coinciden, el programa indica la malla calculada sin ejecutar la simulación. La plantilla con entradas pendientes no es ejecutable.
 
 ```bash
-python -m solar_sim pilot --config config/experimento/caso-aprobado.json --output results/piloto
-python -m solar_sim precision --config config/experimento/caso-aprobado.json --output results/precision
+python -m solar_sim pilot --config config/experimento/escenario-sintetico-base.json --output results/piloto
+python -m solar_sim precision --config config/experimento/escenario-sintetico-base.json --output results/precision
 ```
 
 El piloto prueba una sola trayectoria LCG y su repetibilidad. La precisión usa PCG64 con un flujo por réplica. Configura al menos **10.001 réplicas** para que la cota conservadora sea estrictamente menor a `0,005`. Si el tiempo obliga a reducir el número, registra `--replica-limit`, `n` efectivo y la cota alcanzada. Los dos modelos se evalúan sobre la misma malla final. Si el mínimo sigue en el extremo superior cuando se agota la ampliación, no se reporta un óptimo.
 
 | Archivo | Contenido |
 | --- | --- |
-| `capacidades.csv` | ENS y costos de ambos modelos, `p̂`, error estándar, cota conservadora, réplicas y capacidad seleccionada |
+| `capacidades.csv` | ENS y costos de ambos modelos, `p̂`, error estándar, cota conservadora, réplicas, capacidad seleccionada y fracción media de días con ENS sobre el umbral |
 | `ens.svg`, `costo.svg` | Curvas comparativas por capacidad |
 | `resumen.json` | Comando, generador, semilla, horizonte, tiempo, réplicas efectivas y capacidad seleccionada |
 | `configuracion.json` | Copia de los parámetros y su procedencia |
+
+`deficit_day_fraction` promedia entre réplicas la fracción de días con `ENSₜ > ε`, donde el escenario base usa `ε = 10⁻⁶ kWh`. Es distinto de `p̂`, la proporción de réplicas con al menos un apagón. El error estándar de la fracción se estima entre réplicas y no se reporta con una sola réplica.
 
 Para reproducir el estudio registra también el commit (`git rev-parse HEAD`). Las conclusiones aplican solo al escenario documentado y a la malla evaluada. El paso diario no identifica cortes intradiarios y el costo excluye descuento financiero, reposición y degradación.
 

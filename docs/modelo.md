@@ -4,7 +4,7 @@ Resumen operativo del modelo que el código debe reproducir: qué se simula, con
 
 **Alcance:** balance energético diario de un parque solar aislado con batería, horizonte de 20 años (7.300 días) por réplica, malla de capacidades `K` y dos modelos comparables: una referencia determinística y una simulación Monte Carlo. Los parámetros son sintéticos y declarados; no hay datos de una planta real.
 
-**Estado de los datos (issue #12):** los casos originales del issue 02 son datos de verificación; el ejemplo sintético de `Kref` de este documento es un supuesto propuesto, separado de la configuración experimental oficial. Los acuerdos aprobados se identifican con su fuente, como la decisión del issue #7 sobre generadores. Siguen pendientes los parámetros del escenario, la elección final de cinco o nueve capacidades, la tolerancia diaria y la adopción del indicador adicional.
+**Estado de los datos:** los casos originales del issue 02 son datos de verificación. Para el estudio sintético base se aprobó una [configuración separada](../config/experimento/escenario-sintetico-base.json): cinco capacidades iniciales y umbral diario `ε = 10⁻⁶ kWh`. La configuración no representa mediciones de una planta ni implica que el estudio se haya ejecutado.
 
 ## Ruta rápida
 
@@ -201,7 +201,7 @@ E[dₜ | Sₜ = nublado] = E[máx(Dₜ − Gₜ, 0) | Sₜ = nublado] ≥ δn
 
 La escala aplica ese déficit entre medias a una racha de duración media y ajusta por descarga. Es heurística: no garantiza cobertura de rachas largas, no comprueba la recarga previa ni optimiza costos. Cuando `Kref = 0` (equivalente a `δn = 0` para `pn,ηd > 0`), usar `S = Ddet > 0` como escala es una convención equivalente a un día de demanda, no una capacidad óptima derivada.
 
-La malla existente incluye `0` y llega a `2S`, con paso `S/4`. La propuesta del issue #12 usa cinco capacidades `[0; 0,5S; S; 1,5S; 2S]`, es decir, `{j · S/2 : j = 0, …, 4}`. Si `Kref > 0`, `S = Kref`; si `Kref = 0`, ambas reglas usan la escala alternativa `S = Ddet`. La elección final de cinco o nueve puntos queda pendiente de confirmación del equipo. Para ambas se conserva la regla de ampliar si gana el borde superior y de elegir la menor capacidad en caso de empate.
+El escenario sintético base usa cinco capacidades iniciales `[0; 0,5S; S; 1,5S; 2S]`, es decir, `{j · S/2 : j = 0, …, 4}`. Si `Kref > 0`, `S = Kref`; si `Kref = 0`, se usa la escala alternativa `S = Ddet`. La malla de nueve puntos con paso `S/4` fue una propuesta anterior. Se conserva la regla de ampliar si gana el borde superior y de elegir la menor capacidad en caso de empate.
 
 ### Ejemplo sintético propuesto de Kref
 
@@ -225,7 +225,7 @@ for eta_d in (Fraction(9, 10), Fraction(4, 5)):
     print(f"eta_d={eta_d}: Kref={kref} kWh ({float(kref):.12f} kWh)")
 ```
 
-La propuesta `ηc = ηd = 0,90` da una eficiencia de ciclo `ηc·ηd = 0,81` (81 %), no una medición ni un acuerdo de todo el equipo. Estos valores ilustran la escala heurística; no proporcionan una capacidad óptima determinística, estocástica o de una planta real.
+El escenario sintético base usa `ηc = ηd = 0,90`, con eficiencia de ciclo `ηc·ηd = 0,81` (81 %). Es un supuesto aprobado para ese escenario, no una medición. Estos valores ilustran la escala heurística; no proporcionan una capacidad óptima determinística, estocástica o de una planta real.
 
 ## Muestreo y generadores
 
@@ -268,9 +268,9 @@ Con el caso conservador `p = 0,5` y error estándar menor a `0,005`, `n > 0,25/0
 
 El error estándar puede estimarse sustituyendo `p` por `p̂`, bajo la hipótesis de réplicas independientes. El piloto de una réplica no permite estimar incertidumbre entre réplicas; la implementación del issue 05 lo representa con error estándar ausente. Un valor estimado cero en los extremos `p̂ = 0` o `1` tampoco demuestra ausencia de incertidumbre.
 
-### Propuesta pendiente: fracción de días con energía no servida
+### Fracción de días con energía no servida
 
-Como indicador descriptivo adicional, pendiente de aprobación e implementación por el issue 05, se propone:
+Como indicador descriptivo adicional aprobado para el escenario sintético base se usa:
 
 ```text
 Fᵣ(K; ε) = (1/T) Σₜ₌₁ᵀ 1{ENSᵣ,ₜ(K) > ε}
@@ -290,7 +290,7 @@ SE(F̄) ≤ 1/(2√n)
 
 Esta cota conservadora también da `SE(F̄) < 0,005` para `n = 10.001`. Se distingue de la estimación mediante `sF/√n` y no constituye un intervalo de confianza ni un acuerdo sobre el número de réplicas experimentales.
 
-Con el mismo umbral diario, `Aᵣ = 1{Fᵣ > 0}`. Por capacidad, `F̄` promedia las fracciones de días; en cambio, `p̂(K; ε) = (1/n) Σᵣ Aᵣ(K; ε)` es la proporción de réplicas con al menos un día sobre el umbral. Contar días con `dₜ = máx(Dₜ − Gₜ, 0) > 0` mediría déficit previo a la batería y no dependería de `K` para una trayectoria común. Esta propuesta conserva la ENS acumulada y el costo; su adopción y el valor de `ε` en kWh requieren acuerdo explícito del equipo.
+Con el mismo umbral diario, `Aᵣ = 1{Fᵣ > 0}`. Por capacidad, `F̄` promedia las fracciones de días; en cambio, `p̂(K; ε) = (1/n) Σᵣ Aᵣ(K; ε)` es la proporción de réplicas con al menos un día sobre el umbral. Contar días con `dₜ = máx(Dₜ − Gₜ, 0) > 0` mediría déficit previo a la batería y no dependería de `K` para una trayectoria común. Este indicador conserva la ENS acumulada y el costo. El escenario sintético aprobado usa `ε = 10⁻⁶ kWh`. En el CSV, `deficit_day_fraction` indica la fracción media y `deficit_day_fraction_standard_error` queda vacío en el piloto de una réplica.
 
 **Decisión (issue #7):** el piloto usa el LCG y la corrida de precisión usa PCG64 con un flujo por réplica derivado mediante `SeedSequence.spawn`; ambos alimentan las mismas funciones de muestreo (`rng.fuente_pcg64`). El LCG pasa el diagnóstico y, según una extrapolación del consumo de una réplica sintética, usaría ≈11,25 % de su período (no es un presupuesto garantizado), pero sus tramos son una sola secuencia y no garantizan la independencia entre réplicas que exige `SE(p̂)`. Evidencia en [`diagnostico-lcg.md`](diagnostico-lcg.md).
 

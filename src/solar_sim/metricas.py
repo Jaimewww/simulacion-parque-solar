@@ -16,23 +16,34 @@ class CapacityMetrics:
     outage_probability: float
     outage_standard_error: float | None
     cost: TrajectoryCost
+    deficit_day_fraction: float | None = None
+    deficit_day_fraction_standard_error: float | None = None
 
 
 @dataclass(slots=True)
 class CapacityAccumulator:
-    """Update ENS and outage estimates without retaining daily or replica balances."""
+    """Update replica statistics without retaining daily or replica balances."""
 
+    outage_tolerance_kwh: float = 0.0
+    _mean_deficit_day_fraction: float = field(default=0.0, init=False)
+    _deficit_day_fraction_m2: float = field(default=0.0, init=False)
     _replicas: int = field(default=0, init=False)
     _mean_unserved_kwh: float = field(default=0.0, init=False)
     _outages: int = field(default=0, init=False)
 
     def add(self, result: TrajectoryBalance) -> None:
-        """Add the ENS total and daily-threshold outage flag from the balance."""
+        """Add ENS, outage flag and the fraction of days above the same threshold."""
         self._replicas += 1
         self._mean_unserved_kwh += (
             result.total_unserved_kwh - self._mean_unserved_kwh
         ) / self._replicas
         self._outages += result.outage
+        tolerance = self.outage_tolerance_kwh
+        fraction = sum(day.unserved_kwh > tolerance for day in result.days) / len(result.days)
+        # Welford's recurrence across whole replicas, not individual days.
+        delta = fraction - self._mean_deficit_day_fraction
+        self._mean_deficit_day_fraction += delta / self._replicas
+        self._deficit_day_fraction_m2 += delta * (fraction - self._mean_deficit_day_fraction)
 
     def summarize(
         self,
@@ -50,6 +61,9 @@ class CapacityAccumulator:
             if self._replicas > 1
             else None
         )
+        deficit_error = None
+        if self._replicas > 1:
+            deficit_error = sqrt(self._deficit_day_fraction_m2 / (self._replicas * (self._replicas - 1)))
         cost = calculate_cost(
             capacity_kwh,
             self._mean_unserved_kwh,
@@ -60,7 +74,7 @@ class CapacityAccumulator:
             raise ValueError("El costo total esperado debe ser finito (USD)")
         return CapacityMetrics(
             capacity_kwh, self._replicas, self._mean_unserved_kwh, probability,
-            standard_error, cost,
+            standard_error, cost, self._mean_deficit_day_fraction, deficit_error,
         )
 
 

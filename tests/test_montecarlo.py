@@ -190,6 +190,26 @@ class MonteCarloTests(unittest.TestCase):
         self.assertEqual(run(17), expected)
         self.assertNotEqual(run(29).by_capacity, expected.by_capacity)
 
+    def test_deficit_day_fraction_is_distinct_from_replica_outage_probability(self):
+        paths = (
+            self.trajectory((0, 0, 0, 0), (0, 1, 2, 3)),
+            self.trajectory((0, 0, 0, 0), (0, 0, 0, 2)),
+        )
+        row = self.run_simulation(paths, tolerance=1).by_capacity[0]
+        # At K=0, only 2/4 and 1/4 days exceed 1 kWh; both replicas have an outage.
+        self.assertEqual(row.outage_probability, 1.0)
+        self.assertEqual(row.deficit_day_fraction, 0.375)
+        self.assertAlmostEqual(row.deficit_day_fraction_standard_error, 0.125)
+        self.assertEqual(row.mean_unserved_kwh, 4.0)
+        self.assertEqual(row.cost.total_cost_usd, 8.0)
+        strict = self.run_simulation(paths, tolerance=3).by_capacity[0]
+        self.assertEqual((strict.outage_probability, strict.deficit_day_fraction), (0.0, 0.0))
+        self.assertEqual(strict.mean_unserved_kwh, row.mean_unserved_kwh)
+        self.assertEqual(strict.cost, row.cost)
+        pilot = self.run_simulation(paths[:1], tolerance=1).by_capacity[0]
+        self.assertEqual(pilot.deficit_day_fraction, 0.5)
+        self.assertIsNone(pilot.deficit_day_fraction_standard_error)
+
     def test_tc07_standard_error_uses_replicas_and_is_unavailable_for_one(self):
         paths = (
             self.trajectory(demand=(1.0,)),

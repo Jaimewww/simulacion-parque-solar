@@ -48,7 +48,24 @@ class DeliveryTests(unittest.TestCase):
                     self.assertFalse(summary["precision_target_met"])
                     self.assertIn(f"python -m solar_sim {mode}", summary["command"])
                     with (output / "capacidades.csv").open(encoding="utf-8", newline="") as stream:
-                        rows = list(csv.DictReader(stream))
+                        reader = csv.DictReader(stream)
+                        rows = list(reader)
+                    self.assertEqual(reader.fieldnames, [
+                        "capacity_kwh", "deterministic_ens_kwh", "stochastic_mean_ens_kwh", "deterministic_cost_usd",
+                        "stochastic_expected_cost_usd", "outage_probability", "outage_standard_error", "replicas",
+                        "conservative_standard_error", "selected", "deficit_day_fraction",
+                        "deficit_day_fraction_standard_error",
+                    ])
+                    self.assertTrue(all(0 <= float(row["deficit_day_fraction"]) <= 1 for row in rows))
+                    selected = next(row for row in rows if row["selected"] == "1")
+                    self.assertEqual(summary["selected_deficit_day_fraction"], float(selected["deficit_day_fraction"]))
+                    if mode == "pilot":
+                        self.assertTrue(all(row["deficit_day_fraction_standard_error"] == "" for row in rows))
+                        self.assertIsNone(summary["selected_deficit_day_fraction_standard_error"])
+                    else:
+                        self.assertTrue(all(0 <= float(row["deficit_day_fraction_standard_error"]) <= 0.5 for row in rows))
+                        self.assertEqual(summary["selected_deficit_day_fraction_standard_error"],
+                                         float(selected["deficit_day_fraction_standard_error"]))
                     self.assertGreaterEqual(len(rows), 5)
                     self.assertEqual([float(row["capacity_kwh"]) for row in rows], summary["capacities_kwh"])
                     self.assertEqual({row["replicas"] for row in rows}, {str(replicas)})
