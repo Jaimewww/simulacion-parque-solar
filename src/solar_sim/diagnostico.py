@@ -18,6 +18,7 @@ escribe `results/diagnostico/diagnostico_completo.json` (ignorado por Git).
 from __future__ import annotations
 
 import json
+import math
 import os
 from typing import Dict, Iterable, List
 
@@ -162,10 +163,18 @@ def tasa_teorica_beta(alpha: float, beta: float) -> float:
 
 
 def tasa_teorica_normal(mu: float, sigma: float, dmin: float, dmax: float) -> float:
-    """Probabilidad de que una propuesta Normal caiga en [dmin, dmax]."""
-    return standard_normal_cdf((dmax - mu) / sigma) - standard_normal_cdf(
-        (dmin - mu) / sigma
-    )
+    """Probabilidad de que una propuesta Normal caiga en [dmin, dmax].
+
+    Si el intervalo está entero en una cola, la diferencia se calcula con
+    `erfc` en esa cola: Φ(b) − Φ(a) redondea a 0 cuando ambas CDF valen 1.
+    """
+    a = (dmin - mu) / sigma
+    b = (dmax - mu) / sigma
+    if a > 0:
+        return 0.5 * (math.erfc(a / math.sqrt(2)) - math.erfc(b / math.sqrt(2)))
+    if b < 0:
+        return 0.5 * (math.erfc(-b / math.sqrt(2)) - math.erfc(-a / math.sqrt(2)))
+    return standard_normal_cdf(b) - standard_normal_cdf(a)
 
 
 def uniformes_esperadas_por_dia(
@@ -186,7 +195,13 @@ def uniformes_esperadas_por_dia(
         (1.0 / r["p"]) / ciclo * 2.0 / tasa_teorica_beta(r["alpha"], r["beta"])
         for r in regimenes.values()
     )
-    normal = 2.0 / tasa_teorica_normal(mu, sigma, dmin, dmax)
+    tasa_normal = tasa_teorica_normal(mu, sigma, dmin, dmax)
+    if tasa_normal <= 0.0:
+        raise ValueError(
+            "la probabilidad de aceptación de la Normal truncada es 0 en "
+            "precisión doble; el número esperado de propuestas no es finito"
+        )
+    normal = 2.0 / tasa_normal
     rachas = sum(1 for r in regimenes.values() if r["p"] < 1.0) / ciclo
     return beta + normal + rachas
 
@@ -234,6 +249,11 @@ def ejecutar(
             "tasa_normal_teorica": tasa_teorica_normal(**DEMANDA_PROPUESTA),
         },
         "presupuesto_precision": {
+            "naturaleza": (
+                "extrapolación del consumo de una réplica sintética del LCG; "
+                "no es un presupuesto garantizado ni una medición de la "
+                "corrida PCG64"
+            ),
             "replicas": replicas_precision,
             "uniformes_estimadas": total,
             "periodo_lcg": periodo,

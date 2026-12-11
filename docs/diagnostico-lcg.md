@@ -46,15 +46,19 @@ Se mide con `consumo_replica` sobre una réplica de 7.300 días, semilla LCG `20
 
 El valor teórico por día es `Σ wₛ · 2/(1/Mₛ) + 2/P(D ∈ [Dₘᵢₙ, Dₘₐₓ]) + 2/Σₛ(1/pₛ)`: dos uniformes por intento Beta, dos por propuesta Box–Muller y una por racha. Las tasas observadas coinciden con las del PR #8 (0,4749, 0,4755 y 0,9546).
 
-## 3. Presupuesto de la corrida de precisión
+## 3. Extrapolación del consumo a 10.001 réplicas
 
-`48.297 × 10.001 ≈ 4,83·10⁸` uniformes, es decir **≈11,2 %** del período `2³² ≈ 4,29·10⁹`. El LCG alcanzaría sin repetir la secuencia.
+`48.297 × 10.001 ≈ 4,83·10⁸` uniformes, es decir **≈11,25 %** del período `2³² ≈ 4,29·10⁹`.
+
+Esta cifra es una **extrapolación** del consumo de una sola réplica sintética del LCG. No es un presupuesto garantizado: el consumo real varía entre réplicas y depende de los parámetros que se aprueben. Tampoco es una medición de la corrida de precisión, que usa PCG64. Solo indica que, con estos parámetros, el LCG no estaría cerca de agotar su período.
+
+La tasa teórica de la normal truncada (`tasa_teorica_normal`) calcula la diferencia en la cola con `erfc` cuando el intervalo cae entero en una cola. Así, por ejemplo, `[9, 10]` para la Normal estándar da ≈ `1,13·10⁻¹⁹` y no `0`. Si la probabilidad redondea a `0` en precisión doble, `uniformes_esperadas_por_dia` lanza `ValueError` en lugar de dividir por cero.
 
 ## 4. Decisión
 
 | Corrida | Generador | Justificación |
 | --- | --- | --- |
-| Piloto (1 réplica) | LCG del enunciado | Lo exige el protocolo. Consumo auditado: 48.297 uniformes, muy por debajo de cualquier tramo. |
+| Piloto (1 réplica) | LCG del enunciado | Lo exige el protocolo. Consumo auditado: 48.297 uniformes, una fracción mínima del período. |
 | Precisión (10.001 réplicas) | PCG64, un flujo por réplica con `SeedSequence.spawn` | `SE(p̂)` supone réplicas independientes. Los tramos de un mismo LCG no se solapan, pero siguen siendo una sola secuencia y no garantizan esa independencia. |
 
 La decisión coincide con la Metodología del informe y no se debe a que el LCG haya fallado el diagnóstico: lo pasó. Ambos generadores alimentan las mismas funciones de muestreo; PCG64 lo hace a través de `rng.fuente_pcg64`, que descarta un `0,0` exacto para mantener `U ∈ (0, 1)`.

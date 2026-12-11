@@ -153,6 +153,31 @@ class TestTasasTeoricas(unittest.TestCase):
             diagnostico.tasa_teorica_normal(100, 10, 80, 120), 0.954500, places=6
         )
 
+    def test_normal_truncada_en_la_cola_superior(self):
+        # Q(9) - Q(10) con Q la cola superior de la Normal estándar: ambas CDF
+        # redondean a 1, pero la probabilidad es ≈ 1,13e-19 (revisión PR #11).
+        esperado = 1.1285884059538407e-19 - 7.619853024160527e-24
+        obtenido = diagnostico.tasa_teorica_normal(0, 1, 9, 10)
+        self.assertAlmostEqual(obtenido / esperado, 1.0, places=9)
+
+    def test_normal_truncada_en_la_cola_inferior(self):
+        esperado = 1.1285884059538407e-19 - 7.619853024160527e-24
+        obtenido = diagnostico.tasa_teorica_normal(0, 1, -10, -9)
+        self.assertAlmostEqual(obtenido / esperado, 1.0, places=9)
+
+    def test_uniformes_esperadas_en_la_cola_es_finito(self):
+        regimenes = {"despejado": {"alpha": 4, "beta": 2, "p": 1.0},
+                     "nublado": {"alpha": 2, "beta": 4, "p": 1.0}}
+        esperado = diagnostico.uniformes_esperadas_por_dia(regimenes, 0, 1, 9, 10)
+        self.assertTrue(math.isfinite(esperado))
+        self.assertAlmostEqual(esperado / (2 / 1.1285122074235991e-19), 1.0, places=6)
+
+    def test_probabilidad_nula_es_error_explicito(self):
+        regimenes = {"despejado": {"alpha": 4, "beta": 2, "p": 1.0},
+                     "nublado": {"alpha": 2, "beta": 4, "p": 1.0}}
+        with self.assertRaises(ValueError):
+            diagnostico.uniformes_esperadas_por_dia(regimenes, 0, 1, 100, 101)
+
     def test_uniformes_esperadas_por_dia(self):
         regimenes = {
             "despejado": {"alpha": 4, "beta": 2, "p": 0.25},
