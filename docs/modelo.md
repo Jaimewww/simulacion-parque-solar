@@ -4,6 +4,8 @@ Resumen operativo del modelo que el código debe reproducir: qué se simula, con
 
 **Alcance:** balance energético diario de un parque solar aislado con batería, horizonte de 20 años (7.300 días) por réplica, malla de capacidades `K` y dos modelos comparables: una referencia determinística y una simulación Monte Carlo. Los parámetros son sintéticos y declarados; no hay datos de una planta real.
 
+**Estado de los datos (issue #12):** los casos originales del issue 02 son datos de verificación; el ejemplo sintético de `Kref` de este documento es un supuesto propuesto, separado de la configuración experimental oficial. Los acuerdos aprobados se identifican con su fuente, como la decisión del issue #7 sobre generadores. Siguen pendientes los parámetros del escenario, la elección final de cinco o nueve capacidades, la tolerancia diaria y la adopción del indicador adicional.
+
 ## Ruta rápida
 
 1. Lee el balance diario (`aₜ`, `dₜ`, `cₜ`, `qₜ`, `Bₜ`, `ENSₜ`) y las condiciones de borde `0 ≤ Bₜ ≤ K`.
@@ -21,6 +23,8 @@ Se mantienen constantes la capacidad de generación instalada, las eficiencias d
 | --- | --- | --- |
 | `t`, `T` | Índice temporal y horizonte de simulación | día, días |
 | `K`, `K*` | Capacidad de almacenamiento evaluada y capacidad óptima | kWh |
+| `K*det`, `K*MC` | Capacidades que minimizan, respectivamente, el costo determinístico y el costo esperado estimado por Monte Carlo | kWh |
+| `Kref` | Escala heurística de referencia para construir la malla | kWh |
 | `B₀`, `Bₜ` | Energía almacenada inicial y al cierre del día | kWh |
 | `s₀` | Fracción inicial de carga | adimensional |
 | `Sₜ` | Régimen climático diario (despejado, nublado) | categórica |
@@ -106,6 +110,14 @@ Aᵣ(K) = 1 si Eᵣ(K) > 0;  0 si Eᵣ(K) = 0
 
 Apagón significa al menos un día con energía no servida en el horizonte de la réplica; no se mide por corte dentro del día. En `solar_sim.balance`, se cuenta cuando al menos un `ENSₜ` supera estrictamente la tolerancia explícita en kWh. La tolerancia no recorta la ENS ni altera el costo. El valor para el experimento sigue pendiente.
 
+Con tolerancia diaria `ε ≥ 0`, en kWh, el evento implementado se escribe:
+
+```text
+Aᵣ(K; ε) = 1 si existe t con ENSᵣ,ₜ(K) > ε;  0 en otro caso
+```
+
+Para `ε = 0` coincide con `Eᵣ(K) > 0`. Para `ε > 0` no equivale a comparar el acumulado `Eᵣ(K)` con `ε`: varios valores diarios positivos menores o iguales a `ε` pueden sumar más que `ε` sin activar el indicador. Toda la ENS, incluida la inferior al umbral, permanece en la suma y en la penalización económica.
+
 El costo total esperado sobre `n` réplicas y la capacidad óptima:
 
 ```text
@@ -114,6 +126,8 @@ K* = arg mín_{K ∈ 𝒦} Ĉ(K)
 ```
 
 `𝒦` es la malla de capacidades evaluadas e incluye `K = 0`. El costo cubre el horizonte completo de 20 años, sin descuento financiero ni reposición de baterías. `K*` es el mínimo dentro de las capacidades evaluadas; si cae en el borde superior de la malla, la malla se amplía antes de reportarlo.
+
+En la simulación se puede escribir `K*MC = arg mín_{K ∈ 𝒦} Ĉ(K)` para distinguirlo del mínimo determinístico `K*det` y de la escala `Kref`. `K*MC` es un estimador sobre las capacidades evaluadas, no una capacidad óptima continua o definitiva. El empate se resuelve por la capacidad menor, conforme al issue 05.
 
 ## Referencia determinística
 
@@ -145,6 +159,15 @@ El modelo determinístico usa `Gₜ = Gdet` y `Dₜ = Ddet` todos los días, con
 Edet(K) = máx[T · (Ddet − Gdet) − ηd · B₀, 0]
 ```
 
+El costo y la capacidad óptima de esta referencia son:
+
+```text
+Cdet(K) = cK · K + cENS · Edet(K)
+K*det = arg mín_{K ∈ 𝒦} Cdet(K)
+```
+
+Se usa la misma malla para comparar ambos modelos. Si `Gdet ≥ Ddet` y `cK > 0`, `Edet(K) = 0` para todo `K ≥ 0` y `K*det = 0`; ese resultado no determina `K*MC`. Una capacidad que elimina toda ENS determinística tampoco es, en general, la que minimiza su costo.
+
 Con la configuración sintética de medias del issue 02 (`αd = 4`, `βd = 2`, `pd = 0,25`; `αn = 2`, `βn = 4`, `pn = 0,50`; `Gₘₐₓ = 180 kWh`; `μ = 100 kWh`, `σ = 10 kWh`, truncada en `[80, 120] kWh`) se obtiene `wd = 2/3`, `wn = 1/3`, `Ī = 5/9`, `Gdet = 100 kWh` y `Ddet = 100 kWh`. Como hay equilibrio entre generación y demanda, el estado de la batería permanece constante y `ENS = 0` durante toda la corrida, con `A = 0`.
 
 La implementación en `solar_sim.deterministico` evalúa estas expresiones con la biblioteca estándar, reutiliza `solar_sim.balance.balance_trajectory` y reinicia `B₀ = s₀K` en cada llamada. Las unidades, validaciones, ejemplo reproducible, evidencia TDD, acuerdos confirmados del issue 02 y verificaciones posteriores del issue 04 se detallan en [`verificacion-deterministica.md`](verificacion-deterministica.md). No consume números pseudoaleatorios ni presupuesto del LCG.
@@ -154,6 +177,55 @@ Las funciones canónicas `φ`, `Φ`, la media Beta y su densidad normalizada se 
 Para el caso de borde `Dₘᵢₙ = 0`, hacer `Dₘₐₓ → ∞` conserva el truncamiento inferior: la media límite es `μ + σ·φ(−μ/σ)/(1−Φ(−μ/σ))`, no necesariamente `μ`. Se aproxima a `μ` cuando la cola bajo cero es despreciable, como en la prueba con `μ/σ = 10`. Con `μ = 0` y `σ = 1 kWh`, el límite es `√(2/π) kWh`. Esta precisión no cambia la ecuación de la Normal truncada ni fija una tolerancia experimental.
 
 La diferencia entre ambos modelos es lo que mide el aporte del estudio: la variabilidad climática y las rachas de baja generación no pueden reproducirse con valores promedio constantes.
+
+### Escala de referencia y malla preliminar
+
+La función `preliminary_grid` publicada por Martina en la [rama del issue 05, commit `8186129`](https://github.com/Jaimewww/simulacion-parque-solar/blob/8186129e690cc7900e4904460752830975735ad2/src/solar_sim/montecarlo.py#L50) construye nueve capacidades. Esta implementación aún no forma parte de `main` al comprobarla el 10 de diciembre de 2026. Su regla es:
+
+```text
+Ḡn = Gₘₐₓ · αn/(αn + βn)
+δn = máx(Ddet − Ḡn, 0)
+Kref = δn · (1/pn) / ηd
+S = Kref si δn > 0;  S = Ddet si δn = 0
+𝒦₉ = {j · S/4 : j = 0, 1, …, 8}
+```
+
+`Ḡn`, `δn` y `Ddet` son energías del paso diario en kWh; `1/pn` es la duración media de la racha nublada en días y `Kref` es capacidad en kWh. En el producto, la duración cuenta pasos de un día; equivalentemente, una tasa de déficit en kWh/día se multiplica por su duración en días.
+
+`δn` es el déficit entre las medias diarias en régimen nublado, no la esperanza del déficit aleatorio. Bajo la independencia entre demanda y clima del modelo, la convexidad de la parte positiva implica:
+
+```text
+δn = máx(E[Dₜ] − E[Gₜ | Sₜ = nublado], 0)
+E[dₜ | Sₜ = nublado] = E[máx(Dₜ − Gₜ, 0) | Sₜ = nublado] ≥ δn
+```
+
+La escala aplica ese déficit entre medias a una racha de duración media y ajusta por descarga. Es heurística: no garantiza cobertura de rachas largas, no comprueba la recarga previa ni optimiza costos. Cuando `Kref = 0` (equivalente a `δn = 0` para `pn,ηd > 0`), usar `S = Ddet > 0` como escala es una convención equivalente a un día de demanda, no una capacidad óptima derivada.
+
+La malla existente incluye `0` y llega a `2S`, con paso `S/4`. La propuesta del issue #12 usa cinco capacidades `[0; 0,5S; S; 1,5S; 2S]`, es decir, `{j · S/2 : j = 0, …, 4}`. Si `Kref > 0`, `S = Kref`; si `Kref = 0`, ambas reglas usan la escala alternativa `S = Ddet`. La elección final de cinco o nueve puntos queda pendiente de confirmación del equipo. Para ambas se conserva la regla de ampliar si gana el borde superior y de elegir la menor capacidad en caso de empate.
+
+### Ejemplo sintético propuesto de Kref
+
+Con `Ddet = 100 kWh/día`, `Ḡn = 200/3 kWh/día` y `pn = 0,50`, el déficit entre medias es exactamente `100/3 kWh/día` y la duración media nublada es `2 días`. Sin redondear esos insumos:
+
+| Eficiencia de descarga propuesta | Cálculo exacto | `Kref` aproximado, en kWh |
+| --- | --- | --- |
+| `ηd = 0,90 = 9/10` | `(100/3)·2/(9/10) = 2000/27 kWh` | `74,074074` |
+| `ηd = 0,80 = 4/5` | `(100/3)·2/(4/5) = 250/3 kWh` | `83,333333` |
+
+El cálculo se reproduce con la biblioteca estándar, conservando las fracciones hasta mostrar el resultado:
+
+```python
+from fractions import Fraction
+
+demand = Fraction(100)
+cloudy_generation = Fraction(200, 3)
+cloudy_end_probability = Fraction(1, 2)
+for eta_d in (Fraction(9, 10), Fraction(4, 5)):
+    kref = max(demand - cloudy_generation, 0) / cloudy_end_probability / eta_d
+    print(f"eta_d={eta_d}: Kref={kref} kWh ({float(kref):.12f} kWh)")
+```
+
+La propuesta `ηc = ηd = 0,90` da una eficiencia de ciclo `ηc·ηd = 0,81` (81 %), no una medición ni un acuerdo de todo el equipo. Estos valores ilustran la escala heurística; no proporcionan una capacidad óptima determinística, estocástica o de una planta real.
 
 ## Muestreo y generadores
 
@@ -194,6 +266,32 @@ SE(p̂) = √[p(1 − p)/n]
 
 Con el caso conservador `p = 0,5` y error estándar menor a `0,005`, `n > 0,25/0,005² = 10.000`, por lo que se requieren `n = 10.001` réplicas. Si el LCG no soporta ese presupuesto de secuencia o no alcanza la calidad necesaria, la corrida de precisión se ejecuta con PCG64 y flujos separados por réplica, declarándolo en el informe.
 
+El error estándar puede estimarse sustituyendo `p` por `p̂`, bajo la hipótesis de réplicas independientes. El piloto de una réplica no permite estimar incertidumbre entre réplicas; la implementación del issue 05 lo representa con error estándar ausente. Un valor estimado cero en los extremos `p̂ = 0` o `1` tampoco demuestra ausencia de incertidumbre.
+
+### Propuesta pendiente: fracción de días con energía no servida
+
+Como indicador descriptivo adicional, pendiente de aprobación e implementación por el issue 05, se propone:
+
+```text
+Fᵣ(K; ε) = (1/T) Σₜ₌₁ᵀ 1{ENSᵣ,ₜ(K) > ε}
+F̄(K; ε) = (1/n) Σᵣ₌₁ⁿ Fᵣ(K; ε)
+sF² = [1/(n − 1)] Σᵣ₌₁ⁿ [Fᵣ(K; ε) − F̄(K; ε)]²
+SE estimado(F̄) = sF/√n,  n > 1
+```
+
+Estas cantidades son adimensionales. La estimación `sF/√n` usa la variación entre réplicas completas independientes del mismo escenario, conservando la dependencia temporal dentro de cada una. No se usa `nT` como tamaño de muestra independiente ni la fórmula Bernoulli diaria.
+
+Por otra parte, `0 ≤ Fᵣ ≤ 1` implica `Var(Fᵣ) ≤ 1/4`. Bajo independencia entre réplicas:
+
+```text
+Var(F̄) = (1/n²) Σᵣ Var(Fᵣ) ≤ 1/(4n)
+SE(F̄) ≤ 1/(2√n)
+```
+
+Esta cota conservadora también da `SE(F̄) < 0,005` para `n = 10.001`. Se distingue de la estimación mediante `sF/√n` y no constituye un intervalo de confianza ni un acuerdo sobre el número de réplicas experimentales.
+
+Con el mismo umbral diario, `Aᵣ = 1{Fᵣ > 0}`. Por capacidad, `F̄` promedia las fracciones de días; en cambio, `p̂(K; ε) = (1/n) Σᵣ Aᵣ(K; ε)` es la proporción de réplicas con al menos un día sobre el umbral. Contar días con `dₜ = máx(Dₜ − Gₜ, 0) > 0` mediría déficit previo a la batería y no dependería de `K` para una trayectoria común. Esta propuesta conserva la ENS acumulada y el costo; su adopción y el valor de `ε` en kWh requieren acuerdo explícito del equipo.
+
 **Decisión (issue #7):** el piloto usa el LCG y la corrida de precisión usa PCG64 con un flujo por réplica derivado mediante `SeedSequence.spawn`; ambos alimentan las mismas funciones de muestreo (`rng.fuente_pcg64`). El LCG pasa el diagnóstico y, según una extrapolación del consumo de una réplica sintética, usaría ≈11,25 % de su período (no es un presupuesto garantizado), pero sus tramos son una sola secuencia y no garantizan la independencia entre réplicas que exige `SE(p̂)`. Evidencia en [`diagnostico-lcg.md`](diagnostico-lcg.md).
 
 ## Verificación antes de experimentar
@@ -218,3 +316,5 @@ Estos casos comprueban la implementación matemática del simulador. No constitu
 - Fases, dependencias y puertas de control: [`roadmap.md`](roadmap.md).
 - Casos de verificación numerados y criterios de aceptación: [`issues/primera-ronda/01-balance-diario.md`](issues/primera-ronda/01-balance-diario.md).
 - Informe de referencia público: [`informe-referencia.md`](informe-referencia.md).
+
+**Asistencia de IA:** Codex asistió a Víctor en precisar estas definiciones, comprobar el ejemplo sintético y ejecutar las verificaciones solicitadas para el issue #12. Los supuestos y decisiones pendientes requieren revisión del equipo.
