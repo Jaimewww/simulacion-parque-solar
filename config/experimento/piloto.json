@@ -1,6 +1,6 @@
 {
   "tipo": "experimento",
-  "horizonte_dias": "pendiente",
+  "horizonte_dias": 7300,
   "malla_k": "pendiente",
   "s0": "pendiente",
   "eta_c": "pendiente",
@@ -25,13 +25,13 @@
   "d_min": "pendiente",
   "d_max": "pendiente",
   "semilla": "pendiente",
-  "replicas": "pendiente",
+  "replicas": 1,
   "procedencia": {
     "horizonte_dias": {
-      "fuente": "Pendiente de aprobación experimental",
+      "fuente": "docs/modelo.md y docs/issues/primera-ronda/05-malla-escenarios-piloto.md",
       "unidad": "días",
-      "justificacion": "El horizonte debe aprobarse antes de ejecutar el piloto.",
-      "estado": "pendiente"
+      "justificacion": "El piloto cubre el horizonte completo de 20 años del modelo.",
+      "estado": "vigente"
     },
     "malla_k": {
       "fuente": "Pendiente de aprobación experimental",
@@ -142,10 +142,10 @@
       "estado": "pendiente"
     },
     "replicas": {
-      "fuente": "Pendiente de aprobación experimental",
+      "fuente": "docs/issues/primera-ronda/05-malla-escenarios-piloto.md",
       "unidad": "adimensional",
-      "justificacion": "El número de réplicas debe declararse antes de ejecutar.",
-      "estado": "pendiente"
+      "justificacion": "Una réplica permite medir el tiempo y el consumo y verificar la consistencia del piloto.",
+      "estado": "vigente"
     }
   }
 }

@@ -1,16 +1,18 @@
 import hashlib
+import io
+import json
 import math
 import unittest
-from importlib.util import find_spec
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from solar_sim import balance
+from solar_sim.configuracion import cargar_configuracion
 
 
-HAS_ISSUE_04 = all(
-    find_spec(f"solar_sim.{module}") is not None for module in ("rng", "muestreo")
-)
-ISSUE_04_PENDING = "Requiere solar_sim.rng y solar_sim.muestreo del issue 04"
+CONFIG_ROOT = Path(__file__).resolve().parents[1] / "config"
 
 
 class MonteCarloTests(unittest.TestCase):
@@ -40,6 +42,34 @@ class MonteCarloTests(unittest.TestCase):
         from solar_sim.montecarlo import run_monte_carlo
 
         return run_monte_carlo(trajectories, grid, self.parameters(**parameters))
+
+    def stochastic_config(self, seed=17):
+        config = cargar_configuracion(CONFIG_ROOT / "prueba" / "balance.json")
+        config.update(semilla=seed, replicas=2, g_max=60, c_k=10000, horizonte_dias=6)
+        for name, unit in (
+            ("semilla", "adimensional"), ("replicas", "adimensional"),
+            ("g_max", "kWh"), ("c_k", "USD/kWh"), ("horizonte_dias", "días"),
+        ):
+            config["procedencia"][name] = {
+                "fuente": "Verificación sintética del issue 05",
+                "unidad": unit,
+                "justificacion": "Trayectorias cortas para verificar la integración.",
+                "estado": "vigente",
+            }
+        return config
+
+    def run_stochastic(self, seed=17, budget=512):
+        from solar_sim.montecarlo import run_lcg
+
+        audits = []
+        result = run_lcg(
+            self.stochastic_config(seed),
+            initial_regime="nublado",
+            outage_tolerance_kwh=0.0,
+            budget_per_replica=budget,
+            on_audit=audits.append,
+        )
+        return result, audits
 
     def test_tc01_common_trajectory_across_three_capacities(self):
         def fingerprint(generation, demand):
@@ -129,24 +159,12 @@ class MonteCarloTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "horizonte"):
             self.run_simulation((*paths, self.trajectory((0.0, 0.0), (2.0, 0.5))))
 
-    @unittest.skipUnless(HAS_ISSUE_04, ISSUE_04_PENDING)
     def test_tc06_master_seed_reproducibility(self):
-        from solar_sim.escenarios import ScenarioDay, Trajectory
-        from solar_sim.muestreo import muestrear_beta
-        from solar_sim.rng import asignar_tramos
-
-        def run(seed):
-            # Usa los muestreadores reales del issue 04 en una verificación de un día.
-            samples = (
-                muestrear_beta(2, 2, stream.uniforme)
-                for stream in asignar_tramos(seed, n_replicas=2, presupuesto=64)
-            )
-            paths = (Trajectory((ScenarioDay(1, "nublado", x, x, 2.0),)) for x in samples)
-            return self.run_simulation(paths)
-
-        expected = run(17)
-        self.assertEqual(run(17), expected)
-        self.assertNotEqual(run(29).by_capacity, expected.by_capacity)
+        expected, audits = self.run_stochastic(seed=17)
+        changed, changed_audits = self.run_stochastic(seed=29)
+        self.assertEqual(self.run_stochastic(seed=17), (expected, audits))
+        self.assertNotEqual(changed.by_capacity, expected.by_capacity)
+        self.assertNotEqual(changed_audits[0].trajectory_sha256, audits[0].trajectory_sha256)
 
     def test_tc07_standard_error_uses_replicas_and_is_unavailable_for_one(self):
         paths = (
@@ -176,20 +194,124 @@ class MonteCarloTests(unittest.TestCase):
         with self.assertRaisesRegex(UpperGridBoundError, "ampliar la malla"):
             self.run_simulation((self.trajectory(),), (0.0, 1.0, 2.0), investment=0.5)
 
-    @unittest.skipUnless(HAS_ISSUE_04, ISSUE_04_PENDING)
     def test_tc10_replica_streams_use_separate_segments(self):
-        from solar_sim.rng import GeneradorLCG, PresupuestoExcedido, asignar_tramos
+        from solar_sim.rng import GeneradorLCG, PresupuestoExcedido
 
-        seed, budget = 17, 8
-        streams = asignar_tramos(seed, n_replicas=2, presupuesto=budget)
-        sequences = [stream.uniformes(budget) for stream in streams]
-        self.assertNotEqual(*sequences)
-        self.assertTrue(set(sequences[0]).isdisjoint(sequences[1]))
-        self.assertEqual(sequences[0] + sequences[1], GeneradorLCG(seed).uniformes(2 * budget))
-        for stream in streams:
-            self.assertEqual(stream.consumo, stream.presupuesto)
-            with self.assertRaises(PresupuestoExcedido):
-                stream.uniforme()
+        seed, budget = 17, 512
+        _, (first, second) = self.run_stochastic(seed, budget)
+        reference = GeneradorLCG(seed)
+        reference.uniformes(budget)
+        self.assertEqual((first.replica, second.replica), (1, 2))
+        self.assertEqual((first.initial_state, second.initial_state), (seed, reference.estado))
+        self.assertNotEqual(first.trajectory_sha256, second.trajectory_sha256)
+        for audit in (first, second):
+            self.assertEqual(audit.budget, budget)
+            self.assertGreater(audit.consumed, 0)
+            self.assertLessEqual(audit.consumed, audit.budget)
+            stream = GeneradorLCG(audit.initial_state)
+            stream.uniformes(audit.consumed)
+            self.assertEqual(audit.final_state, stream.estado)
+        with self.assertRaises(PresupuestoExcedido):
+            self.run_stochastic(seed, budget=1)
+        with self.assertRaisesRegex(ValueError, "período"):
+            self.run_stochastic(seed, budget=GeneradorLCG.M // 2 + 1)
+
+    def test_generated_trajectory_alternates_regimes_and_keeps_daily_fields(self):
+        from solar_sim.escenarios import generate_trajectory
+        from solar_sim.rng import GeneradorLCG
+
+        config = self.stochastic_config()
+        for regime in config["regimenes"].values():
+            regime["p"] = 1.0
+        stream = GeneradorLCG(config["semilla"], presupuesto=512)
+        result = generate_trajectory(config, initial_regime="nublado", uniform=stream.uniforme)
+        self.assertEqual([day.day for day in result.days], list(range(1, 7)))
+        self.assertEqual(
+            [day.regime for day in result.days], ["nublado", "despejado"] * 3,
+        )
+        for day in result.days:
+            self.assertGreater(day.irradiance, 0)
+            self.assertLess(day.irradiance, 1)
+            self.assertEqual(day.generation_kwh, config["g_max"] * day.irradiance)
+            self.assertLessEqual(config["d_min"], day.demand_kwh)
+            self.assertLessEqual(day.demand_kwh, config["d_max"])
+
+        config["regimenes"]["nublado"]["p"] = 0.01
+        stream = GeneradorLCG(config["semilla"], presupuesto=512)
+        longer_cloudy_spells = generate_trajectory(
+            config, initial_regime="nublado", uniform=stream.uniforme,
+        )
+        self.assertEqual([day.regime for day in longer_cloudy_spells.days], ["nublado"] * 6)
+
+    def test_preliminary_grid_uses_verified_inputs_and_leaves_malla_pending(self):
+        from solar_sim.configuracion import ConfiguracionPendienteError
+        from solar_sim.montecarlo import propose_capacity_grid
+
+        config = self.stochastic_config()
+        config.update(tipo="experimento", malla_k="pendiente")
+        config["procedencia"]["malla_k"]["estado"] = "pendiente"
+        # Verificación sintética: media truncada = 100, media solar nublada = 20.
+        grid = propose_capacity_grid(config)
+        self.assertEqual(grid, tuple(range(0, 401, 50)))
+        self.assertEqual(config["malla_k"], "pendiente")
+        config["procedencia"]["mu"]["estado"] = "pendiente"
+        with self.assertRaises(ConfiguracionPendienteError) as blocked:
+            propose_capacity_grid(config)
+        self.assertIn("mu", blocked.exception.faltantes)
+
+    def test_pilot_rejects_pending_configuration_before_sampling(self):
+        from solar_sim.montecarlo import main
+
+        errors = io.StringIO()
+        with patch("solar_sim.montecarlo.run_lcg") as run, redirect_stderr(errors):
+            with self.assertRaises(SystemExit) as blocked:
+                main(["--config", str(CONFIG_ROOT / "experimento" / "piloto.json")])
+        self.assertEqual(blocked.exception.code, 2)
+        self.assertIn("parámetros pendientes", errors.getvalue())
+        self.assertIn("semilla", errors.getvalue())
+        run.assert_not_called()
+
+    def test_pilot_command_records_audit_and_upper_edge_with_short_synthetic_input(self):
+        from solar_sim.montecarlo import main
+
+        config = self.stochastic_config()
+        config.update(tipo="experimento", replicas=1, c_k=1)
+        with TemporaryDirectory(dir=CONFIG_ROOT.parent) as folder:
+            config_path = Path(folder) / "synthetic-test.json"
+            report_path = Path(folder) / "audit.json"
+            config_path.write_text(json.dumps(config), encoding="utf-8")
+            argv = [
+                "--config", str(config_path), "--regimen-inicial", "nublado",
+                "--tolerancia-apagon-kwh", "0", "--presupuesto-lcg", "512",
+                "--salida", str(report_path),
+            ]
+            message = io.StringIO()
+            with patch("solar_sim.montecarlo.PILOT_DAYS", 6), redirect_stderr(message):
+                with self.assertRaises(SystemExit) as edge:
+                    main(argv)
+            self.assertEqual(edge.exception.code, 1)
+            self.assertIn("ampliar la malla", message.getvalue())
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            self.assertEqual(report["configuracion"], config)
+            self.assertGreaterEqual(report["tiempo_segundos"], 0)
+            (audit,) = report["auditoria_por_replica"]
+            self.assertGreater(audit["consumed"], 0)
+            self.assertLessEqual(audit["consumed"], audit["budget"])
+            self.assertEqual(audit["budget"], 512)
+            self.assertEqual(report["minimo_de_la_malla"]["capacity_kwh"], 100)
+            self.assertTrue(report["minimo_de_la_malla"]["upper_edge_requires_expansion"])
+            for row in report["metricas_por_capacidad"]:
+                self.assertIsNone(row["outage_standard_error"])
+                self.assertEqual(row["total_cost_usd"],
+                                 row["cost"]["investment_usd"] + row["cost"]["penalty_usd"])
+
+            config.update(c_k=10000)
+            config_path.write_text(json.dumps(config), encoding="utf-8")
+            with patch("solar_sim.montecarlo.PILOT_DAYS", 6), redirect_stdout(io.StringIO()):
+                self.assertEqual(main(argv), 0)
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            self.assertEqual(report["minimo_de_la_malla"]["capacity_kwh"], 0)
+            self.assertFalse(report["minimo_de_la_malla"]["upper_edge_requires_expansion"])
 
 
 if __name__ == "__main__":

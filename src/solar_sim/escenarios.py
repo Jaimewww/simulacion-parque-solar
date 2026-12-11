@@ -1,9 +1,20 @@
 """Daily data shared by every capacity evaluated in a replica."""
 
 from dataclasses import dataclass
+from functools import partial
 from typing import Literal
 
 from .distribuciones import _check_real
+from .muestreo import (
+    Fuente,
+    muestrear_beta,
+    muestrear_normal_truncada_propuestas,
+    muestrear_racha,
+    propuesta_box_muller,
+)
+
+
+Regime = Literal["despejado", "nublado"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -11,7 +22,7 @@ class ScenarioDay:
     """A numbered day with its regime, normalized irradiance and energies in kWh."""
 
     day: int
-    regime: Literal["despejado", "nublado"]
+    regime: Regime
     irradiance: float
     generation_kwh: float
     demand_kwh: float
@@ -48,3 +59,31 @@ class Trajectory:
             tuple(day.generation_kwh for day in self.days),
             tuple(day.demand_kwh for day in self.days),
         )
+
+
+def generate_trajectory(
+    configuration: dict, *, initial_regime: Regime, uniform: Fuente,
+) -> Trajectory:
+    """Use the issue 04 samplers with one source and an issue 03 verified configuration."""
+    if initial_regime not in ("despejado", "nublado"):
+        raise ValueError("El régimen inicial debe ser despejado o nublado")
+
+    horizon = configuration["horizonte_dias"]
+    max_generation = configuration["g_max"]
+    regimes = configuration["regimenes"]
+    lower_demand, upper_demand = configuration["d_min"], configuration["d_max"]
+    propose_demand = partial(propuesta_box_muller, uniform, configuration["mu"], configuration["sigma"])
+    days: list[ScenarioDay] = []
+    regime = initial_regime
+    while len(days) < horizon:
+        climate = regimes[regime]
+        length = min(muestrear_racha(climate["p"], uniform), horizon - len(days))
+        for _ in range(length):
+            irradiance = muestrear_beta(climate["alpha"], climate["beta"], uniform)
+            demand, _ = muestrear_normal_truncada_propuestas(
+                lower_demand, upper_demand, propose_demand,
+            )
+            generation = max_generation * irradiance
+            days.append(ScenarioDay(len(days) + 1, regime, irradiance, generation, demand))
+        regime = "nublado" if regime == "despejado" else "despejado"
+    return Trajectory(tuple(days))
