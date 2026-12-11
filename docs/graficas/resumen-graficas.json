@@ -1,0 +1,8 @@
+{
+  "replicas": 10001,
+  "sin_ens": 3600,
+  "mediana_ens_positiva_kwh": 235.1594520490014,
+  "max_ens_kwh": 2400.4086647372396,
+  "rachas_observadas": 97683,
+  "racha_maxima_dias": 48
+}

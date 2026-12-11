@@ -43,7 +43,21 @@ La Tabla 1 resume las nueve capacidades evaluadas. La energía no servida determ
 
 Costo determinístico en la misma malla: USD 0; 3.704; 7.407; 11.111; 14.815; 29.630; 59.259; 118.519; 237.037, en el mismo orden de capacidades. Energía no servida determinística: 0 kWh en todos los casos.
 
-Las figuras [`ens-por-capacidad.svg`](figuras/ens-por-capacidad.svg) y [`costo-por-capacidad.svg`](figuras/costo-por-capacidad.svg) muestran ambas curvas superpuestas para las mismas capacidades.
+Las figuras [`ens-por-capacidad.svg`](graficas/ens-por-capacidad.svg) y [`costo-por-capacidad.svg`](graficas/costo-por-capacidad.svg) muestran ambas curvas superpuestas para las mismas capacidades.
+
+### Lectura de las gráficas
+
+Todas las figuras de [`graficas/`](graficas/) se regeneran con `python tools/graficos.py config/experimento/escenario-sintetico-base.json docs/graficas`; los valores salen del mismo muestreador y del mismo balance que el estudio, no de una transcripción manual.
+
+**Energía no servida por réplica en la capacidad de menor costo.** [`hist-ens-replica.svg`](graficas/hist-ens-replica.svg) muestra una distribución marcadamente bimodal: **3.600 de las 10.001 réplicas (36 %) no registran energía no servida**, y el resto se reparte en una cola larga que llega hasta 2.400 kWh, con mediana de 235 kWh entre las que sí fallan. Esa bimodalidad explica por qué `p̂ = 0,64`: el sistema no falla poco en todas las réplicas, falla mucho en algunas y nada en otras. Un promedio de ENS, sin esta gráfica, ocultaría el fenómeno.
+
+**Fracción de días con déficit por réplica.** [`hist-fraccion-dias.svg`](graficas/hist-fraccion-dias.svg) confirma lo anterior en otra escala: incluso entre las réplicas que fallan, la mayoría lo hace en un porcentaje muy pequeño de los 7.300 días. La media de 0,083 % convive con una cola de réplicas en las que el déficit se extiende a más días.
+
+**Duración de las rachas climáticas.** [`hist-rachas.svg`](graficas/hist-rachas.svg) resume 97.683 rachas simuladas: la mayoría dura uno o dos días, pero la cola alcanza **48 días consecutivos** en el mismo régimen. Esa cola es el mecanismo que produce los apagones: no es la irradiancia media de un día nublado, sino la persistencia de muchos días nublados seguidos lo que agota la batería.
+
+**Irradiancia por régimen.** [`hist-irradiancia.svg`](graficas/hist-irradiancia.svg) muestra las dos distribuciones Beta claramente separadas, con la nublada desplazada hacia valores bajos. La superposición parcial es la que permite que algunos días nublados se cubran con batería y otros no.
+
+**Demanda diaria.** [`hist-demanda.svg`](graficas/hist-demanda.svg) verifica la forma truncada de la demanda en [80, 120] kWh: los extremos se cortan en lugar de acumularse en los límites, porque el muestreo rechaza las propuestas fuera del intervalo en vez de recortarlas.
 
 ### Objetivo específico 2: capacidad de costo mínimo y réplicas necesarias
 
