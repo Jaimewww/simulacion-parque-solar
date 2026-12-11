@@ -155,6 +155,24 @@ def flujos_pcg64(semilla: int, n_replicas: int):
     return [np.random.Generator(np.random.PCG64(hijo)) for hijo in hijos]
 
 
+def fuente_pcg64(generador):
+    """Adapta un `numpy.random.Generator` a la fuente uniforme de `muestreo`.
+
+    Devuelve un callable sin argumentos con valores en el intervalo abierto
+    (0, 1): `Generator.random()` entrega [0, 1), asi que un 0,0 exacto se
+    descarta (Box-Muller evalua ln(U)). Asi el LCG y PCG64 alimentan las
+    mismas funciones de muestreo.
+    """
+
+    def fuente() -> float:
+        while True:
+            u = float(generador.random())
+            if u > 0.0:
+                return u
+
+    return fuente
+
+
 def _resumen_uniforme(valores: List[float]) -> Dict[str, float]:
     """Metricas rapidas de una muestra uniforme: media y autocorrelacion lag-1."""
     n = len(valores)

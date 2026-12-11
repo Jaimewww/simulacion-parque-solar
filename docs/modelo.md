@@ -194,6 +194,8 @@ SE(p̂) = √[p(1 − p)/n]
 
 Con el caso conservador `p = 0,5` y error estándar menor a `0,005`, `n > 0,25/0,005² = 10.000`, por lo que se requieren `n = 10.001` réplicas. Si el LCG no soporta ese presupuesto de secuencia o no alcanza la calidad necesaria, la corrida de precisión se ejecuta con PCG64 y flujos separados por réplica, declarándolo en el informe.
 
+**Decisión (issue #7):** el piloto usa el LCG y la corrida de precisión usa PCG64 con un flujo por réplica derivado mediante `SeedSequence.spawn`; ambos alimentan las mismas funciones de muestreo (`rng.fuente_pcg64`). El LCG pasa el diagnóstico y, según una extrapolación del consumo de una réplica sintética, usaría ≈11,25 % de su período (no es un presupuesto garantizado), pero sus tramos son una sola secuencia y no garantizan la independencia entre réplicas que exige `SE(p̂)`. Evidencia en [`diagnostico-lcg.md`](diagnostico-lcg.md).
+
 ## Verificación antes de experimentar
 
 Antes de cualquier corrida experimental se reproducen los casos manuales del issue 01:
