@@ -95,3 +95,4 @@ python -m unittest discover -s tests -v
 
 - Los tramos no solapados de un mismo LCG siguen siendo una sola secuencia: no se declaran independientes por el hecho de no solaparse.
 - Si el LCG no soporta el presupuesto de la corrida de precisión, la decisión de usar PCG64 se toma aquí y se reporta en el informe.
+- El contraste PCG64 acepta semillas enteras de ambos signos. Las no negativas conservan `SeedSequence(semilla)`; las negativas usan `SeedSequence(abs(semilla), spawn_key=(1,))` antes de repartir las réplicas con `spawn`.
