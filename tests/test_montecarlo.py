@@ -2,6 +2,7 @@ import hashlib
 import math
 import unittest
 from importlib.util import find_spec
+from pathlib import Path
 from unittest.mock import patch
 
 from solar_sim import balance
@@ -88,12 +89,53 @@ class MonteCarloTests(unittest.TestCase):
         )
         # G nublada = 10 kWh, déficit = 4 kWh, Kref = 16 kWh.
         self.assertEqual(preliminary_grid(daily_demand_kwh=14, **values),
-                         tuple(range(0, 33, 4)))
+                         (0, 8, 16, 24, 32))
         # Sin déficit, la escala es Ddet = 8 kWh.
         self.assertEqual(preliminary_grid(daily_demand_kwh=8, **values),
-                         tuple(range(0, 17, 2)))
+                         (0, 4, 8, 12, 16))
         with self.assertRaises(ValueError):
             preliminary_grid(daily_demand_kwh=0, **values)
+
+    def test_generates_alternating_spells_from_one_injected_uniform_source(self):
+        from solar_sim.configuracion import cargar_configuracion
+        from solar_sim.escenarios import generate_trajectory
+
+        config = cargar_configuracion(Path(__file__).resolve().parents[1] / "config/prueba/balance.json")
+        config.update(horizonte_dias=4, clima_inicial="despejado")
+        config["regimenes"]["despejado"]["p"] = 0.5
+        config["regimenes"]["nublado"]["p"] = 1.0
+        sunny_day = (0.75, 0.1, 0.5, 0.25)
+        cloudy_day = (0.25, 0.1, 0.5, 0.25)
+        draws = iter((0.65, *sunny_day, *sunny_day, *cloudy_day, 0.1, *sunny_day))
+        days = generate_trajectory(config, draws.__next__).days
+        self.assertEqual([day.day for day in days], [1, 2, 3, 4])
+        self.assertEqual([day.regime for day in days], ["despejado", "despejado", "nublado", "despejado"])
+        self.assertEqual([day.irradiance for day in days], [0.75, 0.75, 0.25, 0.75])
+        self.assertEqual([day.generation_kwh for day in days], [150, 150, 50, 150])
+        self.assertEqual([day.demand_kwh for day in days], [100, 100, 100, 100])
+        self.assertIsNone(next(draws, None))
+
+    def test_upper_edge_expands_without_changing_the_replica_trajectories(self):
+        from solar_sim.metricas import UpperGridBoundError
+        from solar_sim.montecarlo import run_with_expanding_grid
+
+        path = self.trajectory()
+        runs = []
+
+        def replicas():
+            runs.append(path)
+            return iter((path,))
+
+        initial = (0, 1, 2)
+        parameters = self.parameters(investment=0.5)
+        result = run_with_expanding_grid(replicas, initial, parameters, max_expansions=2)
+        self.assertEqual(tuple(row.capacity_kwh for row in result.by_capacity), (0, 1, 2, 4, 8))
+        self.assertEqual(result.minimum.capacity_kwh, 4)
+        self.assertEqual(result.minimum.replicas, 1)
+        self.assertEqual(runs, [path, path, path])
+        with self.assertRaises(UpperGridBoundError) as error:
+            run_with_expanding_grid(replicas, initial, parameters, max_expansions=1)
+        self.assertEqual(error.exception.capacity_kwh, 4)
 
     def test_tc03_zero_capacity_has_zero_charge_and_sums_daily_deficits(self):
         from solar_sim.montecarlo import evaluate_trajectory
