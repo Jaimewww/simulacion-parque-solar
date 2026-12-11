@@ -17,6 +17,8 @@ Todo parámetro que usa el simulador se declara aquí: nombre, símbolo, unidad,
 
 Mezclar ambas es el error más caro de este proyecto: un valor de prueba en un experimento produce resultados sin sentido y difíciles de detectar.
 
+[`experimento/escenario-sintetico-base.json`](experimento/escenario-sintetico-base.json) registra el escenario sintético aprobado, con unidades y procedencia por parámetro. No reemplaza la plantilla incompleta ni la configuración de verificación, y no contiene mediciones de planta.
+
 ## Esquema, carga y ejecución
 
 Los archivos son JSON plano, sin comentarios y sin dependencias externas de lectura. El cargador está en `src/solar_sim/configuracion.py` y no aplica defaults: todo campo faltante o desconocido produce `ErrorConfiguracion` con el atributo `campo`. Cuando corresponde, también expone `rango`. Las claves duplicadas se rechazan en cualquier nivel del JSON para evitar que un valor sustituya silenciosamente a otro; las estructuras inválidas y los números no representables también se informan mediante `ErrorConfiguracion`.
@@ -39,6 +41,8 @@ Los archivos son JSON plano, sin comentarios y sin dependencias externas de lect
 | `tolerancia` | Número finito `>= 0` en kWh; opcional en `prueba` y obligatorio en `experimento` |
 | `replicas` | Entero `> 0` |
 | `procedencia` | Una entrada por cada parámetro presente |
+
+Para ejecutar un estudio experimental, `horizonte_dias` debe ser `7300` y `malla_k` debe registrar las cinco capacidades calculadas con `Kref` (o `Ddet` si `Kref = 0`). La ampliación conserva esa malla inicial y se informa en los resultados. Las configuraciones `prueba` pueden conservar la malla de un caso manual; el flujo del estudio usa la malla calculada.
 
 Cada entrada de `procedencia` contiene exactamente `fuente`, `unidad`, `justificacion` y `estado`. Los parámetros de los regímenes usan rutas como `regimenes.despejado.alpha`. Los estados admitidos son `vigente`, `pendiente` y `descartado`.
 

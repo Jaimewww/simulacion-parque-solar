@@ -1,0 +1,171 @@
+{
+  "tipo": "experimento",
+  "horizonte_dias": 7300,
+  "malla_k": [
+    0,
+    37.03703703703704,
+    74.07407407407408,
+    111.11111111111111,
+    148.14814814814815
+  ],
+  "s0": 0.5,
+  "eta_c": 0.9,
+  "eta_d": 0.9,
+  "g_max": 200,
+  "c_k": 100,
+  "c_ens": 200,
+  "regimenes": {
+    "despejado": {
+      "alpha": 4,
+      "beta": 2,
+      "p": 0.25
+    },
+    "nublado": {
+      "alpha": 2,
+      "beta": 4,
+      "p": 0.5
+    }
+  },
+  "mu": 100,
+  "sigma": 10,
+  "d_min": 80,
+  "d_max": 120,
+  "semilla": 20261212,
+  "replicas": 10001,
+  "clima_inicial": "despejado",
+  "tolerancia": 0.000001,
+  "procedencia": {
+    "horizonte_dias": {
+      "fuente": "Metodología aprobada del estudio",
+      "unidad": "días",
+      "justificacion": "Horizonte diario de 20 años de 365 días por réplica.",
+      "estado": "vigente"
+    },
+    "malla_k": {
+      "fuente": "Ejemplo sintético documentado en el issue #12; aprobado para el escenario base",
+      "unidad": "kWh",
+      "justificacion": "Cinco puntos iniciales derivados de Kref=2000/27 kWh, sin redondear a las cifras de presentación.",
+      "estado": "vigente"
+    },
+    "s0": {
+      "fuente": "Supuesto sintético aprobado para el escenario base",
+      "unidad": "adimensional",
+      "justificacion": "La batería comienza a la mitad de su capacidad en cada evaluación.",
+      "estado": "vigente"
+    },
+    "eta_c": {
+      "fuente": "Ejemplo sintético documentado en el issue #12; aprobado para el escenario base",
+      "unidad": "adimensional",
+      "justificacion": "Eficiencia de carga sintética; con eta_d=0,90 produce 81 % de eficiencia de ciclo.",
+      "estado": "vigente"
+    },
+    "eta_d": {
+      "fuente": "Ejemplo sintético documentado en el issue #12; aprobado para el escenario base",
+      "unidad": "adimensional",
+      "justificacion": "Eficiencia de descarga sintética usada al calcular Kref.",
+      "estado": "vigente"
+    },
+    "g_max": {
+      "fuente": "Supuesto sintético aprobado para el escenario base",
+      "unidad": "kWh/día",
+      "justificacion": "Escala máxima de generación del caso, no potencia instalada ni medición de planta.",
+      "estado": "vigente"
+    },
+    "c_k": {
+      "fuente": "Supuesto sintético aprobado para el escenario base",
+      "unidad": "USD/kWh",
+      "justificacion": "Inversión por kWh de capacidad; supuesto basado en el caso numérico de verificación, no cotización.",
+      "estado": "vigente"
+    },
+    "c_ens": {
+      "fuente": "Supuesto sintético aprobado para el escenario base",
+      "unidad": "USD/kWh",
+      "justificacion": "Penalización por kWh no servido; supuesto numérico, no tarifa ni pérdidas medidas.",
+      "estado": "vigente"
+    },
+    "regimenes.despejado.alpha": {
+      "fuente": "Supuesto sintético aprobado para el escenario base",
+      "unidad": "adimensional",
+      "justificacion": "Primer parámetro de forma de la Beta del régimen despejado.",
+      "estado": "vigente"
+    },
+    "regimenes.despejado.beta": {
+      "fuente": "Supuesto sintético aprobado para el escenario base",
+      "unidad": "adimensional",
+      "justificacion": "Segundo parámetro de forma de la Beta del régimen despejado.",
+      "estado": "vigente"
+    },
+    "regimenes.despejado.p": {
+      "fuente": "Supuesto sintético aprobado para el escenario base",
+      "unidad": "adimensional",
+      "justificacion": "Probabilidad diaria de fin de racha despejada; duración media de cuatro días.",
+      "estado": "vigente"
+    },
+    "regimenes.nublado.alpha": {
+      "fuente": "Supuesto sintético aprobado para el escenario base",
+      "unidad": "adimensional",
+      "justificacion": "Primer parámetro de forma de la Beta nublada, con media menor que la despejada.",
+      "estado": "vigente"
+    },
+    "regimenes.nublado.beta": {
+      "fuente": "Supuesto sintético aprobado para el escenario base",
+      "unidad": "adimensional",
+      "justificacion": "Segundo parámetro de forma de la Beta nublada; su media normalizada es 1/3.",
+      "estado": "vigente"
+    },
+    "regimenes.nublado.p": {
+      "fuente": "Supuesto sintético aprobado para el escenario base",
+      "unidad": "adimensional",
+      "justificacion": "Probabilidad diaria de fin de racha nublada; duración media de dos días.",
+      "estado": "vigente"
+    },
+    "mu": {
+      "fuente": "Supuesto sintético aprobado para el escenario base",
+      "unidad": "kWh/día",
+      "justificacion": "Media de la Normal antes de truncar; por simetría también es Ddet.",
+      "estado": "vigente"
+    },
+    "sigma": {
+      "fuente": "Supuesto sintético aprobado para el escenario base",
+      "unidad": "kWh/día",
+      "justificacion": "Desviación estándar de la Normal antes de truncar.",
+      "estado": "vigente"
+    },
+    "d_min": {
+      "fuente": "Supuesto sintético aprobado para el escenario base",
+      "unidad": "kWh/día",
+      "justificacion": "Límite inferior de la demanda diaria, simétrico respecto a mu.",
+      "estado": "vigente"
+    },
+    "d_max": {
+      "fuente": "Supuesto sintético aprobado para el escenario base",
+      "unidad": "kWh/día",
+      "justificacion": "Límite superior de la demanda diaria, simétrico respecto a mu.",
+      "estado": "vigente"
+    },
+    "semilla": {
+      "fuente": "Supuesto sintético aprobado para el escenario base",
+      "unidad": "adimensional",
+      "justificacion": "Semilla maestra del estudio, separada de la de verificación 20261202.",
+      "estado": "vigente"
+    },
+    "replicas": {
+      "fuente": "Metodología aprobada del estudio",
+      "unidad": "réplicas",
+      "justificacion": "10.001 para la precisión; el modo piloto usa una sola réplica.",
+      "estado": "vigente"
+    },
+    "clima_inicial": {
+      "fuente": "Supuesto sintético aprobado para el escenario base",
+      "unidad": "categoría",
+      "justificacion": "Todas las trayectorias comienzan en el régimen despejado.",
+      "estado": "vigente"
+    },
+    "tolerancia": {
+      "fuente": "Metodología aprobada del estudio",
+      "unidad": "kWh",
+      "justificacion": "Umbral numérico estricto de 1e-6 kWh por día para apagón y días con ENS. No cambia la ENS ni el costo.",
+      "estado": "vigente"
+    }
+  }
+}
