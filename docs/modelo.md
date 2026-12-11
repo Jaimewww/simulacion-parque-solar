@@ -4,7 +4,7 @@ Resumen operativo del modelo que el código debe reproducir: qué se simula, con
 
 **Alcance:** balance energético diario de un parque solar aislado con batería, horizonte de 20 años (7.300 días) por réplica, malla de capacidades `K` y dos modelos comparables: una referencia determinística y una simulación Monte Carlo. Los parámetros son sintéticos y declarados; no hay datos de una planta real.
 
-**Estado de los datos (issue #12):** los casos originales del issue 02 son datos de verificación; el ejemplo sintético de `Kref` de este documento es un supuesto propuesto, separado de la configuración experimental oficial. Los acuerdos aprobados se identifican con su fuente, como la decisión del issue #7 sobre generadores. Siguen pendientes los parámetros del escenario, la elección final de cinco o nueve capacidades, la tolerancia diaria y la adopción del indicador adicional.
+**Estado de los datos:** los casos originales del issue 02 son datos de verificación. Para el estudio sintético base se aprobó una [configuración separada](../config/experimento/escenario-sintetico-base.json): cinco capacidades iniciales y umbral diario `ε = 10⁻⁶ kWh`. La configuración no representa mediciones de una planta ni implica que el estudio se haya ejecutado.
 
 ## Ruta rápida
 
@@ -201,7 +201,7 @@ E[dₜ | Sₜ = nublado] = E[máx(Dₜ − Gₜ, 0) | Sₜ = nublado] ≥ δn
 
 La escala aplica ese déficit entre medias a una racha de duración media y ajusta por descarga. Es heurística: no garantiza cobertura de rachas largas, no comprueba la recarga previa ni optimiza costos. Cuando `Kref = 0` (equivalente a `δn = 0` para `pn,ηd > 0`), usar `S = Ddet > 0` como escala es una convención equivalente a un día de demanda, no una capacidad óptima derivada.
 
-La malla existente incluye `0` y llega a `2S`, con paso `S/4`. La propuesta del issue #12 usa cinco capacidades `[0; 0,5S; S; 1,5S; 2S]`, es decir, `{j · S/2 : j = 0, …, 4}`. Si `Kref > 0`, `S = Kref`; si `Kref = 0`, ambas reglas usan la escala alternativa `S = Ddet`. La elección final de cinco o nueve puntos queda pendiente de confirmación del equipo. Para ambas se conserva la regla de ampliar si gana el borde superior y de elegir la menor capacidad en caso de empate.
+El escenario sintético base usa cinco capacidades iniciales `[0; 0,5S; S; 1,5S; 2S]`, es decir, `{j · S/2 : j = 0, …, 4}`. Si `Kref > 0`, `S = Kref`; si `Kref = 0`, se usa la escala alternativa `S = Ddet`. La malla de nueve puntos con paso `S/4` fue una propuesta anterior. Se conserva la regla de ampliar si gana el borde superior y de elegir la menor capacidad en caso de empate.
 
 ### Ejemplo sintético propuesto de Kref
 
@@ -225,7 +225,7 @@ for eta_d in (Fraction(9, 10), Fraction(4, 5)):
     print(f"eta_d={eta_d}: Kref={kref} kWh ({float(kref):.12f} kWh)")
 ```
 
-La propuesta `ηc = ηd = 0,90` da una eficiencia de ciclo `ηc·ηd = 0,81` (81 %), no una medición ni un acuerdo de todo el equipo. Estos valores ilustran la escala heurística; no proporcionan una capacidad óptima determinística, estocástica o de una planta real.
+El escenario sintético base usa `ηc = ηd = 0,90`, con eficiencia de ciclo `ηc·ηd = 0,81` (81 %). Es un supuesto aprobado para ese escenario, no una medición. Estos valores ilustran la escala heurística; no proporcionan una capacidad óptima determinística, estocástica o de una planta real.
 
 ## Muestreo y generadores
 

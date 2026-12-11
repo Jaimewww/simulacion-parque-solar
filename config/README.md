@@ -17,6 +17,8 @@ Todo parámetro que usa el simulador se declara aquí: nombre, símbolo, unidad,
 
 Mezclar ambas es el error más caro de este proyecto: un valor de prueba en un experimento produce resultados sin sentido y difíciles de detectar.
 
+[`experimento/escenario-sintetico-base.json`](experimento/escenario-sintetico-base.json) registra el escenario sintético aprobado, con unidades y procedencia por parámetro. No reemplaza la plantilla incompleta ni la configuración de verificación, y no contiene mediciones de planta.
+
 ## Esquema, carga y ejecución
 
 Los archivos son JSON plano, sin comentarios y sin dependencias externas de lectura. El cargador está en `src/solar_sim/configuracion.py` y no aplica defaults: todo campo faltante o desconocido produce `ErrorConfiguracion` con el atributo `campo`. Cuando corresponde, también expone `rango`. Las claves duplicadas se rechazan en cualquier nivel del JSON para evitar que un valor sustituya silenciosamente a otro; las estructuras inválidas y los números no representables también se informan mediante `ErrorConfiguracion`.
