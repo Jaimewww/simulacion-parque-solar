@@ -40,6 +40,8 @@ Los archivos son JSON plano, sin comentarios y sin dependencias externas de lect
 | `replicas` | Entero `> 0` |
 | `procedencia` | Una entrada por cada parámetro presente |
 
+Para ejecutar un estudio experimental, `horizonte_dias` debe ser `7300` y `malla_k` debe registrar las cinco capacidades calculadas con `Kref` (o `Ddet` si `Kref = 0`). La ampliación conserva esa malla inicial y se informa en los resultados. Las configuraciones `prueba` pueden conservar la malla de un caso manual; el flujo del estudio usa la malla calculada.
+
 Cada entrada de `procedencia` contiene exactamente `fuente`, `unidad`, `justificacion` y `estado`. Los parámetros de los regímenes usan rutas como `regimenes.despejado.alpha`. Los estados admitidos son `vigente`, `pendiente` y `descartado`.
 
 La API separa dos operaciones:
