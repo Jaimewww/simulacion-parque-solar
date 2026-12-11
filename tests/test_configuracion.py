@@ -21,6 +21,67 @@ class ConfiguracionTests(unittest.TestCase):
     def setUp(self):
         self.configuracion = cargar_configuracion(RUTA_PRUEBA)
 
+    def configuracion_con_clima_y_tolerancia(self):
+        configuracion = copy.deepcopy(self.configuracion)
+        for campo, valor, unidad in (
+            ("clima_inicial", "despejado", "categoría"),
+            ("tolerancia", 0.0, "kWh"),
+        ):
+            configuracion[campo] = valor
+            configuracion["procedencia"][campo] = {
+                "fuente": "Prueba sintética", "unidad": unidad,
+                "justificacion": "Verificación de configuración", "estado": "vigente",
+            }
+        return configuracion
+
+    def test_experimento_exige_clima_inicial_y_tolerancia(self):
+        for campo in ("clima_inicial", "tolerancia"):
+            with self.subTest(campo=campo):
+                configuracion = self.configuracion_con_clima_y_tolerancia()
+                configuracion["tipo"] = "experimento"
+                del configuracion[campo]
+                del configuracion["procedencia"][campo]
+                with self.assertRaisesRegex(ErrorConfiguracion, "campo obligatorio") as error:
+                    validar_configuracion(configuracion)
+                self.assertEqual(error.exception.campo, campo)
+
+    def test_clima_y_tolerancia_validan_valores_y_procedencia(self):
+        configuracion = self.configuracion_con_clima_y_tolerancia()
+        validar_para_ejecucion(configuracion)
+        for campo, valores in (
+            ("clima_inicial", ("lluvia", [], True)),
+            ("tolerancia", (-0.01, float("inf"), True)),
+        ):
+            for valor in valores:
+                with self.subTest(campo=campo, valor=valor):
+                    invalida = copy.deepcopy(configuracion)
+                    invalida[campo] = valor
+                    with self.assertRaises(ErrorConfiguracion) as error:
+                        validar_configuracion(invalida)
+                    self.assertEqual(error.exception.campo, campo)
+            sin_fuente = copy.deepcopy(configuracion)
+            del sin_fuente["procedencia"][campo]
+            with self.assertRaises(ErrorConfiguracion) as error:
+                validar_configuracion(sin_fuente)
+            self.assertEqual(error.exception.campo, f"procedencia.{campo}")
+
+    def test_media_nublada_estrictamente_menor_que_despejada(self):
+        for alpha, beta in ((4, 2), (3, 3)):
+            with self.subTest(alpha=alpha, beta=beta):
+                configuracion = copy.deepcopy(self.configuracion)
+                configuracion["regimenes"]["despejado"].update(alpha=3, beta=3)
+                configuracion["regimenes"]["nublado"].update(alpha=alpha, beta=beta)
+                with self.assertRaisesRegex(ErrorConfiguracion, "media.*menor") as error:
+                    validar_configuracion(configuracion)
+                self.assertEqual(error.exception.campo, "regimenes.nublado")
+
+    def test_configuracion_sintetica_previa_sin_campos_nuevos_sigue_valida(self):
+        configuracion = copy.deepcopy(self.configuracion)
+        for campo in ("clima_inicial", "tolerancia"):
+            configuracion.pop(campo, None)
+            configuracion["procedencia"].pop(campo, None)
+        validar_para_ejecucion(configuracion)
+
     def test_tc01_carga_valores_sinteticos_de_la_tabla_ii(self):
         configuracion = cargar_configuracion(RUTA_PRUEBA)
 
@@ -109,6 +170,8 @@ class ConfiguracionTests(unittest.TestCase):
 
         self.assertIn("g_max", contexto.exception.faltantes)
         self.assertIn("semilla", contexto.exception.faltantes)
+        self.assertIn("clima_inicial", contexto.exception.faltantes)
+        self.assertIn("tolerancia", contexto.exception.faltantes)
         self.assertIn(
             "regimenes.despejado.alpha", contexto.exception.faltantes
         )

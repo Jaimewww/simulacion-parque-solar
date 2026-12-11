@@ -39,11 +39,13 @@ Formato declarativo texto plano con comentarios no permitidos: el archivo es dat
 | `eta_c`, `eta_d` | número | `0 < valor ≤ 1` |
 | `g_max` | número | `> 0` |
 | `c_k`, `c_ens` | número | `> 0` |
-| `alpha`, `beta` por régimen | número | `> 1` |
+| `alpha`, `beta` por régimen | número | `> 1`; la media Beta nublada es menor que la despejada |
 | `p` por régimen | número | `0 < p ≤ 1` |
 | `mu`, `sigma` | número | `sigma > 0` |
 | `d_min`, `d_max` | número | `0 ≤ d_min < d_max` |
 | `semilla` | entero | requerido en `experimento`; opcional en `prueba` |
+| `clima_inicial` | texto | `despejado` o `nublado`; requerido en `experimento`, opcional en `prueba` |
+| `tolerancia` | número en kWh | finito, `>= 0`; requerido en `experimento`, opcional en `prueba`; solo afecta el indicador de apagón diario |
 | `replicas` | entero | `> 0` |
 | `procedencia` | objeto por parámetro | fuente, unidad, justificación, estado |
 

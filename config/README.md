@@ -30,13 +30,15 @@ Los archivos son JSON plano, sin comentarios y sin dependencias externas de lect
 | `eta_c`, `eta_d` | Números en `(0, 1]` |
 | `g_max` | Número `> 0`, en kWh |
 | `c_k`, `c_ens` | Números `> 0`, en USD/kWh |
-| `regimenes.despejado` y `regimenes.nublado` | Objetos con `alpha > 1`, `beta > 1` y `0 < p <= 1` |
+| `regimenes.despejado` y `regimenes.nublado` | Objetos con `alpha > 1`, `beta > 1` y `0 < p <= 1`. La media Beta nublada debe ser menor que la despejada. |
 | `mu` | Número finito, en kWh |
 | `sigma` | Número `> 0`, en kWh |
 | `d_min`, `d_max` | Números en kWh con `0 <= d_min < d_max` |
 | `semilla` | Entero; opcional en `prueba` y obligatorio en `experimento` |
+| `clima_inicial` | `despejado` o `nublado`; opcional en `prueba` y obligatorio en `experimento` |
+| `tolerancia` | Número finito `>= 0` en kWh; opcional en `prueba` y obligatorio en `experimento` |
 | `replicas` | Entero `> 0` |
-| `procedencia` | Una entrada por parámetro, incluida `semilla` si está presente |
+| `procedencia` | Una entrada por cada parámetro presente |
 
 Cada entrada de `procedencia` contiene exactamente `fuente`, `unidad`, `justificacion` y `estado`. Los parámetros de los regímenes usan rutas como `regimenes.despejado.alpha`. Los estados admitidos son `vigente`, `pendiente` y `descartado`.
 
@@ -117,7 +119,7 @@ Reglas:
 | Tolerancia de prueba | `1e-9` absoluta | Comparar cálculos manuales con la implementación | Definida |
 | Tolerancia experimental | — | Aceptar diferencias entre corridas y modelos | **Pendiente**; no se puede fijar antes de tener réplicas y error estándar |
 
-La tolerancia de prueba no se reutiliza como tolerancia experimental. Una prueba con `1e-9` verifica aritmética; un experimento con réplicas necesita un criterio estadístico, no absoluto.
+El campo JSON `tolerancia` es el umbral de apagón diario: se aplica solo al indicador, no a la ENS ni al costo. Es distinto de `1e-9`, que comprueba aritmética en las pruebas, y del criterio estadístico para comparar los modelos.
 
 ## Convenciones de archivos
 
