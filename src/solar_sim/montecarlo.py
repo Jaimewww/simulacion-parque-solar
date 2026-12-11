@@ -111,7 +111,7 @@ def run_monte_carlo(
 ) -> MonteCarloResult:
     """Consume prepared replicas in order, aggregating by capacity in one pass."""
     grid = validate_capacity_grid(capacities_kwh)
-    accumulators = [CapacityAccumulator() for _ in grid]
+    accumulators = [CapacityAccumulator(outage_tolerance_kwh=parameters.outage_tolerance_kwh) for _ in grid]
     horizon_days = None
     for trajectory in trajectories:
         if horizon_days is None:

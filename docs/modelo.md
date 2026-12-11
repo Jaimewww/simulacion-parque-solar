@@ -268,9 +268,9 @@ Con el caso conservador `p = 0,5` y error estándar menor a `0,005`, `n > 0,25/0
 
 El error estándar puede estimarse sustituyendo `p` por `p̂`, bajo la hipótesis de réplicas independientes. El piloto de una réplica no permite estimar incertidumbre entre réplicas; la implementación del issue 05 lo representa con error estándar ausente. Un valor estimado cero en los extremos `p̂ = 0` o `1` tampoco demuestra ausencia de incertidumbre.
 
-### Propuesta pendiente: fracción de días con energía no servida
+### Fracción de días con energía no servida
 
-Como indicador descriptivo adicional, pendiente de aprobación e implementación por el issue 05, se propone:
+Como indicador descriptivo adicional aprobado para el escenario sintético base se usa:
 
 ```text
 Fᵣ(K; ε) = (1/T) Σₜ₌₁ᵀ 1{ENSᵣ,ₜ(K) > ε}
@@ -290,7 +290,7 @@ SE(F̄) ≤ 1/(2√n)
 
 Esta cota conservadora también da `SE(F̄) < 0,005` para `n = 10.001`. Se distingue de la estimación mediante `sF/√n` y no constituye un intervalo de confianza ni un acuerdo sobre el número de réplicas experimentales.
 
-Con el mismo umbral diario, `Aᵣ = 1{Fᵣ > 0}`. Por capacidad, `F̄` promedia las fracciones de días; en cambio, `p̂(K; ε) = (1/n) Σᵣ Aᵣ(K; ε)` es la proporción de réplicas con al menos un día sobre el umbral. Contar días con `dₜ = máx(Dₜ − Gₜ, 0) > 0` mediría déficit previo a la batería y no dependería de `K` para una trayectoria común. Esta propuesta conserva la ENS acumulada y el costo; su adopción y el valor de `ε` en kWh requieren acuerdo explícito del equipo.
+Con el mismo umbral diario, `Aᵣ = 1{Fᵣ > 0}`. Por capacidad, `F̄` promedia las fracciones de días; en cambio, `p̂(K; ε) = (1/n) Σᵣ Aᵣ(K; ε)` es la proporción de réplicas con al menos un día sobre el umbral. Contar días con `dₜ = máx(Dₜ − Gₜ, 0) > 0` mediría déficit previo a la batería y no dependería de `K` para una trayectoria común. Este indicador conserva la ENS acumulada y el costo. El escenario sintético aprobado usa `ε = 10⁻⁶ kWh`. En el CSV, `deficit_day_fraction` indica la fracción media y `deficit_day_fraction_standard_error` queda vacío en el piloto de una réplica.
 
 **Decisión (issue #7):** el piloto usa el LCG y la corrida de precisión usa PCG64 con un flujo por réplica derivado mediante `SeedSequence.spawn`; ambos alimentan las mismas funciones de muestreo (`rng.fuente_pcg64`). El LCG pasa el diagnóstico y, según una extrapolación del consumo de una réplica sintética, usaría ≈11,25 % de su período (no es un presupuesto garantizado), pero sus tramos son una sola secuencia y no garantizan la independencia entre réplicas que exige `SE(p̂)`. Evidencia en [`diagnostico-lcg.md`](diagnostico-lcg.md).
 

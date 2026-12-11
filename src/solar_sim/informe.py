@@ -12,7 +12,7 @@ from .estudio import MIN_PRECISION_REPLICAS, PRECISION_THRESHOLD, StudyResult
 _COLUMNS = (
     "capacity_kwh", "deterministic_ens_kwh", "stochastic_mean_ens_kwh", "deterministic_cost_usd",
     "stochastic_expected_cost_usd", "outage_probability", "outage_standard_error", "replicas",
-    "conservative_standard_error", "selected",
+    "conservative_standard_error", "selected", "deficit_day_fraction", "deficit_day_fraction_standard_error",
 )
 
 
@@ -96,6 +96,8 @@ def write_report(result: StudyResult, config: dict, output: Path, command: str) 
         "precision_target_met": result.precision_target_met, "capacities_kwh": list(capacities),
         "selected_capacity_kwh": optimum.capacity_kwh, "selected_outage_probability": optimum.outage_probability,
         "selected_stochastic_cost_usd": optimum.cost.total_cost_usd,
+        "selected_deficit_day_fraction": optimum.deficit_day_fraction,
+        "selected_deficit_day_fraction_standard_error": optimum.deficit_day_fraction_standard_error,
     }
     config_json = json.dumps(config, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
     summary_json = json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
@@ -109,7 +111,8 @@ def write_report(result: StudyResult, config: dict, output: Path, command: str) 
                 random.capacity_kwh, fixed.unserved_kwh, random.mean_unserved_kwh,
                 fixed.cost_usd, random.cost.total_cost_usd, random.outage_probability,
                 random.outage_standard_error, random.replicas, result.conservative_standard_error,
-                int(random.capacity_kwh == optimum.capacity_kwh),
+                int(random.capacity_kwh == optimum.capacity_kwh), random.deficit_day_fraction,
+                random.deficit_day_fraction_standard_error,
             ))
     _write_text(output / "ens.svg", ens)
     _write_text(output / "costo.svg", cost)

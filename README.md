@@ -61,10 +61,12 @@ El piloto prueba una sola trayectoria LCG y su repetibilidad. La precisión usa 
 
 | Archivo | Contenido |
 | --- | --- |
-| `capacidades.csv` | ENS y costos de ambos modelos, `p̂`, error estándar, cota conservadora, réplicas y capacidad seleccionada |
+| `capacidades.csv` | ENS y costos de ambos modelos, `p̂`, error estándar, cota conservadora, réplicas, capacidad seleccionada y fracción media de días con ENS sobre el umbral |
 | `ens.svg`, `costo.svg` | Curvas comparativas por capacidad |
 | `resumen.json` | Comando, generador, semilla, horizonte, tiempo, réplicas efectivas y capacidad seleccionada |
 | `configuracion.json` | Copia de los parámetros y su procedencia |
+
+`deficit_day_fraction` promedia entre réplicas la fracción de días con `ENSₜ > ε`, donde el escenario base usa `ε = 10⁻⁶ kWh`. Es distinto de `p̂`, la proporción de réplicas con al menos un apagón. El error estándar de la fracción se estima entre réplicas y no se reporta con una sola réplica.
 
 Para reproducir el estudio registra también el commit (`git rev-parse HEAD`). Las conclusiones aplican solo al escenario documentado y a la malla evaluada. El paso diario no identifica cortes intradiarios y el costo excluye descuento financiero, reposición y degradación.
 
