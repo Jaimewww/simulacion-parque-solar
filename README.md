@@ -92,6 +92,7 @@ Requisitos: **Python 3.10 o superior** y **NumPy 1.24 o superior** para PCG64. E
 | [`docs/issues/primera-ronda/`](docs/issues/primera-ronda/) | Cuerpos de los cinco issues de la primera ronda, en orden |
 | [`config/README.md`](config/README.md) | Diccionario de datos, configuración de prueba frente a configuración de experimento y reglas de procedencia |
 | [`docs/informe-referencia.md`](docs/informe-referencia.md) | Copia pública del informe de referencia (sin datos privados) |
+| [`docs/resultados-estudio.md`](docs/resultados-estudio.md) | Resultados del escenario sintético base: capacidad de menor costo, precisión alcanzada y análisis |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Flujo de issue, rama y pull request, más criterios de revisión |
 
 ## Equipo y responsabilidades
